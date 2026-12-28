@@ -1,9 +1,12 @@
+import { useI18n } from '../i18n/i18n-context';
+
 interface CountdownRingProps {
   remaining: number;
   period: number;
 }
 
 export function CountdownRing({ remaining, period }: CountdownRingProps) {
+  const { t } = useI18n();
   const clamped = Math.max(0, Math.min(period, remaining));
   const progress = period > 0 ? clamped / period : 0;
   const radius = 15;
@@ -14,7 +17,7 @@ export function CountdownRing({ remaining, period }: CountdownRingProps) {
   return (
     <div
       className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center"
-      title={`${clamped}s remaining in ${period}s window`}
+      title={t.otpCard.countdownTooltip(clamped, period)}
     >
       <svg className="-rotate-90 h-10 w-10" viewBox="0 0 36 36" aria-hidden="true">
         <circle

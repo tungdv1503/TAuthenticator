@@ -10,6 +10,7 @@ import {
   Sparkle,
 } from '@phosphor-icons/react';
 import { useLiveTotpBatch } from '../hooks/use-live-totp-batch';
+import { useI18n } from '../i18n/i18n-context';
 import type { SavedAccount, TotpAlgorithm, TotpSettings } from '../types/totp';
 import { OtpCard } from './otp-card';
 
@@ -29,6 +30,7 @@ export function GeneratorPanel({
   onSaveAccount,
   authRevision,
 }: GeneratorPanelProps) {
+  const { t, translateApiError } = useI18n();
   const [rawText, setRawText] = useState('');
   const [maskInput, setMaskInput] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
@@ -50,7 +52,6 @@ export function GeneratorPanel({
 
   const entries = useMemo(() => lines.map((input) => ({ input })), [lines]);
 
-  // Only pass explicit overrides if user changed them from defaults, so otpauth:// URIs keep their own params
   const apiOverrides = useMemo(() => {
     const overrides: Partial<TotpSettings> = {};
     if (settings.digits !== 6) overrides.digits = settings.digits;
@@ -93,9 +94,12 @@ export function GeneratorPanel({
         <div className="rounded-[10px] border border-[#EAEAEA] bg-white p-6">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-sm font-semibold text-[#111111]">2FA Secret Keys</h2>
+              <h2 className="text-sm font-semibold text-[#111111]">
+                {t.generator.inputTitle}
+              </h2>
               <p className="mt-0.5 text-xs text-[#787774]">
-                One per line: Base32 key, <code className="font-mono">Label | Secret</code>, or{' '}
+                {t.generator.inputHintBefore}{' '}
+                <code className="font-mono">Label | Secret</code> {t.generator.inputHintOr}{' '}
                 <code className="font-mono">otpauth://</code>
               </p>
             </div>
@@ -103,9 +107,13 @@ export function GeneratorPanel({
               type="button"
               onClick={() => setMaskInput((v) => !v)}
               className="rounded-[6px] border border-[#EAEAEA] p-1.5 text-[#787774] transition-colors hover:bg-[#F7F6F3] hover:text-[#111111]"
-              title={maskInput ? 'Reveal secrets' : 'Mask secrets on screen'}
+              title={maskInput ? t.generator.revealSecrets : t.generator.maskSecrets}
             >
-              {maskInput ? <Eye weight="bold" className="h-4 w-4" /> : <EyeSlash weight="bold" className="h-4 w-4" />}
+              {maskInput ? (
+                <Eye weight="bold" className="h-4 w-4" />
+              ) : (
+                <EyeSlash weight="bold" className="h-4 w-4" />
+              )}
             </button>
           </div>
 
@@ -129,7 +137,7 @@ export function GeneratorPanel({
                 className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#111111] px-3 py-1.5 text-xs font-medium text-white transition-transform hover:bg-[#2F3437] active:scale-[0.98]"
               >
                 <Sparkle weight="bold" className="h-3.5 w-3.5" />
-                Load Demo
+                {t.generator.loadDemo}
               </button>
               <button
                 type="button"
@@ -141,7 +149,7 @@ export function GeneratorPanel({
                 }`}
               >
                 <SlidersHorizontal weight="bold" className="h-3.5 w-3.5" />
-                Options
+                {t.generator.options}
               </button>
             </div>
 
@@ -152,7 +160,7 @@ export function GeneratorPanel({
                 className="inline-flex items-center gap-1 rounded-[6px] px-2.5 py-1.5 text-xs font-medium text-[#787774] transition-colors hover:bg-[#F7F6F3] hover:text-[#111111]"
               >
                 <Eraser weight="bold" className="h-3.5 w-3.5" />
-                Clear
+                {t.generator.clear}
               </button>
             )}
           </div>
@@ -161,7 +169,7 @@ export function GeneratorPanel({
             <div className="mt-4 grid grid-cols-3 gap-3 border-t border-[#EAEAEA] pt-4">
               <label className="block">
                 <span className="text-[11px] font-medium uppercase tracking-[0.05em] text-[#787774]">
-                  Digits
+                  {t.generator.digits}
                 </span>
                 <select
                   value={settings.digits}
@@ -170,15 +178,15 @@ export function GeneratorPanel({
                   }
                   className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-2.5 py-1.5 font-mono text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
                 >
-                  <option value={6}>6 digits</option>
-                  <option value={7}>7 digits</option>
-                  <option value={8}>8 digits</option>
+                  <option value={6}>{t.generator.digitsOption(6)}</option>
+                  <option value={7}>{t.generator.digitsOption(7)}</option>
+                  <option value={8}>{t.generator.digitsOption(8)}</option>
                 </select>
               </label>
 
               <label className="block">
                 <span className="text-[11px] font-medium uppercase tracking-[0.05em] text-[#787774]">
-                  Period
+                  {t.generator.period}
                 </span>
                 <select
                   value={settings.period}
@@ -187,15 +195,15 @@ export function GeneratorPanel({
                   }
                   className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-2.5 py-1.5 font-mono text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
                 >
-                  <option value={30}>30 sec</option>
-                  <option value={60}>60 sec</option>
-                  <option value={15}>15 sec</option>
+                  <option value={30}>{t.generator.periodOption(30)}</option>
+                  <option value={60}>{t.generator.periodOption(60)}</option>
+                  <option value={15}>{t.generator.periodOption(15)}</option>
                 </select>
               </label>
 
               <label className="block">
                 <span className="text-[11px] font-medium uppercase tracking-[0.05em] text-[#787774]">
-                  Hash
+                  {t.generator.hash}
                 </span>
                 <select
                   value={settings.algorithm}
@@ -213,11 +221,11 @@ export function GeneratorPanel({
           )}
 
           <p className="mt-4 border-t border-[#EAEAEA] pt-3.5 text-[11px] leading-relaxed text-[#787774]">
-            Calculated live by the stateless REST API with{' '}
+            {t.generator.privacyNoteBefore}{' '}
             <code className="rounded bg-[#F7F6F3] px-1 py-0.5 font-mono text-[#111111]">
               Cache-Control: no-store
             </code>
-            . Secrets are never logged or stored in any database.
+            . {t.generator.privacyNoteAfter}
           </p>
         </div>
       </div>
@@ -226,7 +234,9 @@ export function GeneratorPanel({
       <div className="lg:col-span-7">
         <div className="mb-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <h2 className="text-sm font-semibold text-[#111111]">Live Authentication Codes</h2>
+            <h2 className="text-sm font-semibold text-[#111111]">
+              {t.generator.outputTitle}
+            </h2>
             {lines.length > 0 && (
               <span className="rounded-full bg-[#E1F3FE] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#1F6C9F]">
                 {validResults.length}/{lines.length}
@@ -242,13 +252,13 @@ export function GeneratorPanel({
                   onClick={refresh}
                   disabled={loading}
                   className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#EAEAEA] bg-white px-2.5 py-1.5 text-xs font-medium text-[#787774] transition-colors hover:text-[#111111]"
-                  title="Force refresh from server"
+                  title={t.generator.syncTooltip}
                 >
                   <ArrowsClockwise
                     weight="bold"
                     className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`}
                   />
-                  Sync
+                  {t.generator.sync}
                 </button>
                 <button
                   type="button"
@@ -262,12 +272,12 @@ export function GeneratorPanel({
                   {copiedAll ? (
                     <>
                       <Check weight="bold" className="h-3.5 w-3.5" />
-                      Copied All
+                      {t.generator.copiedAll}
                     </>
                   ) : (
                     <>
                       <Copy weight="bold" className="h-3.5 w-3.5" />
-                      Copy All
+                      {t.generator.copyAll}
                     </>
                   )}
                 </button>
@@ -278,24 +288,24 @@ export function GeneratorPanel({
 
         {error && (
           <div className="mb-4 rounded-[10px] border border-[#F3D5D7] bg-[#FDEBEC] px-4 py-3 text-xs text-[#9F2F2D]">
-            {error}
+            {translateApiError(error.code, error.message)}
           </div>
         )}
 
         {lines.length === 0 ? (
           <div className="flex min-h-[280px] flex-col items-center justify-center rounded-[10px] border border-dashed border-[#DCDCDC] bg-white/70 px-6 py-12 text-center">
-            <p className="font-serif text-2xl text-[#111111]">Paste a 2FA secret to begin</p>
+            <p className="font-serif text-2xl text-[#111111]">{t.generator.emptyTitle}</p>
             <p className="mt-2 max-w-sm text-xs leading-relaxed text-[#787774]">
-              Supports standard Base32 keys, bulk multi-line lists, and full{' '}
-              <code className="font-mono text-[#111111]">otpauth://totp/</code> URIs. Codes refresh
-              automatically every 30 seconds.
+              {t.generator.emptyDescriptionBefore}{' '}
+              <code className="font-mono text-[#111111]">otpauth://totp/</code>{' '}
+              {t.generator.emptyDescriptionAfter}
             </p>
             <button
               type="button"
               onClick={() => setRawText(SAMPLE_INPUT)}
               className="mt-5 rounded-[6px] border border-[#EAEAEA] bg-white px-3.5 py-2 text-xs font-medium text-[#111111] transition-colors hover:bg-[#F7F6F3]"
             >
-              Try with sample secrets
+              {t.generator.trySample}
             </button>
           </div>
         ) : (
@@ -303,8 +313,8 @@ export function GeneratorPanel({
             {results.map((item, idx) => {
               const rawLine = lines[item.index] ?? '';
               const defaultLabel = item.ok
-                ? item.label || item.issuer || `Account #${idx + 1}`
-                : `Line ${idx + 1}`;
+                ? item.label || item.issuer || t.generator.fallbackAccount(idx + 1)
+                : t.generator.fallbackLine(idx + 1);
               const alreadySaved = savedInputSet.has(rawLine);
 
               return (
@@ -313,7 +323,7 @@ export function GeneratorPanel({
                   item={item}
                   nowMs={nowMs}
                   index={idx}
-                  fallbackTitle={`Secret #${idx + 1}`}
+                  fallbackTitle={t.generator.fallbackSecret(idx + 1)}
                   isSaved={alreadySaved}
                   onSave={
                     item.ok

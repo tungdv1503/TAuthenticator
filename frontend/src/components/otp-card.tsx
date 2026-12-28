@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { BookmarkSimple, Check, Copy, Trash, WarningCircle } from '@phosphor-icons/react';
+import { useI18n } from '../i18n/i18n-context';
 import { formatOtpDisplay } from '../lib/api';
 import type { BatchResultItem } from '../types/totp';
 import { CountdownRing } from './countdown-ring';
@@ -23,6 +24,7 @@ export function OtpCard({
   onSave,
   onDelete,
 }: OtpCardProps) {
+  const { t, translateApiError } = useI18n();
   const [copied, setCopied] = useState(false);
 
   if (!item.ok) {
@@ -38,7 +40,9 @@ export function OtpCard({
               <p className="text-sm font-medium text-[#9F2F2D]">
                 {item.label || fallbackTitle}
               </p>
-              <p className="mt-0.5 text-xs text-[#9F2F2D]/85">{item.error}</p>
+              <p className="mt-0.5 text-xs text-[#9F2F2D]/85">
+                {translateApiError(item.code, item.error)}
+              </p>
             </div>
           </div>
           {onDelete && (
@@ -46,7 +50,7 @@ export function OtpCard({
               type="button"
               onClick={onDelete}
               className="rounded-[6px] p-1.5 text-[#9F2F2D]/70 transition-colors hover:bg-[#FDEBEC] hover:text-[#9F2F2D]"
-              title="Remove item"
+              title={t.otpCard.removeItemTooltip}
             >
               <Trash weight="bold" className="h-4 w-4" />
             </button>
@@ -69,7 +73,7 @@ export function OtpCard({
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1400);
     } catch {
-      // Fallback ignored if clipboard permission denied
+      // Clipboard permission denied
     }
   };
 
@@ -97,7 +101,7 @@ export function OtpCard({
               type="button"
               onClick={handleCopy}
               className="otp-tabular flex items-center gap-2.5 rounded-[6px] py-0.5 text-left font-mono text-[28px] font-semibold leading-none tracking-[0.04em] text-[#111111] transition-opacity hover:opacity-75 active:scale-[0.99]"
-              title="Click to copy OTP code"
+              title={t.otpCard.clickToCopy}
             >
               <span>{formatOtpDisplay(item.token)}</span>
             </button>
@@ -114,12 +118,12 @@ export function OtpCard({
               {copied ? (
                 <>
                   <Check weight="bold" className="h-3 w-3" />
-                  Copied
+                  {t.otpCard.copied}
                 </>
               ) : (
                 <>
                   <Copy weight="bold" className="h-3 w-3" />
-                  Copy
+                  {t.otpCard.copy}
                 </>
               )}
             </button>
@@ -139,7 +143,7 @@ export function OtpCard({
                   ? 'border-[#D9E6D7] bg-[#EDF3EC] text-[#346538]'
                   : 'border-[#EAEAEA] bg-white text-[#787774] hover:border-[#D4D4D4] hover:text-[#111111]'
               }`}
-              title={isSaved ? 'Saved in browser storage' : 'Save to browser localStorage'}
+              title={isSaved ? t.otpCard.savedTooltip : t.otpCard.saveTooltip}
             >
               <BookmarkSimple weight={isSaved ? 'fill' : 'bold'} className="h-4 w-4" />
             </button>
@@ -150,7 +154,7 @@ export function OtpCard({
               type="button"
               onClick={onDelete}
               className="rounded-[6px] border border-[#EAEAEA] bg-white p-2 text-[#787774] transition-colors hover:border-[#F3D5D7] hover:bg-[#FDEBEC] hover:text-[#9F2F2D]"
-              title="Remove from local browser storage"
+              title={t.otpCard.deleteTooltip}
             >
               <Trash weight="bold" className="h-4 w-4" />
             </button>

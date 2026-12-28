@@ -1,10 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Check, Copy, Play } from '@phosphor-icons/react';
+import { useI18n } from '../i18n/i18n-context';
 import { getAuthHeaders } from '../lib/api';
-
-interface ApiDocsPanelProps {
-  apiToken: string;
-}
 
 type EndpointId = 'tok' | 'totp-get' | 'generate' | 'batch' | 'verify' | 'parse';
 
@@ -12,49 +9,23 @@ interface EndpointSpec {
   id: EndpointId;
   method: 'GET' | 'POST';
   path: string;
-  summary: string;
 }
 
 const ENDPOINTS: EndpointSpec[] = [
-  {
-    id: 'tok',
-    method: 'GET',
-    path: '/tok/:secret',
-    summary: '2fa.live drop-in compatible endpoint returning current token & remaining seconds.',
-  },
-  {
-    id: 'totp-get',
-    method: 'GET',
-    path: '/api/totp/:secret',
-    summary: 'RESTful GET endpoint with optional ?digits, ?period, and ?algorithm query params.',
-  },
-  {
-    id: 'generate',
-    method: 'POST',
-    path: '/api/totp/generate',
-    summary: 'Generate OTP from a secret or otpauth:// URI in JSON body (keeps secret out of URL).',
-  },
-  {
-    id: 'batch',
-    method: 'POST',
-    path: '/api/totp/batch',
-    summary: 'Generate up to 100 OTP codes in one call with per-item error isolation.',
-  },
-  {
-    id: 'verify',
-    method: 'POST',
-    path: '/api/totp/verify',
-    summary: 'Timing-safe verification of a candidate token with configurable drift window.',
-  },
-  {
-    id: 'parse',
-    method: 'POST',
-    path: '/api/totp/parse',
-    summary: 'Validate and inspect an otpauth:// URI or labeled secret without returning raw secret.',
-  },
+  { id: 'tok', method: 'GET', path: '/tok/:secret' },
+  { id: 'totp-get', method: 'GET', path: '/api/totp/:secret' },
+  { id: 'generate', method: 'POST', path: '/api/totp/generate' },
+  { id: 'batch', method: 'POST', path: '/api/totp/batch' },
+  { id: 'verify', method: 'POST', path: '/api/totp/verify' },
+  { id: 'parse', method: 'POST', path: '/api/totp/parse' },
 ];
 
+interface ApiDocsPanelProps {
+  apiToken: string;
+}
+
 export function ApiDocsPanel({ apiToken }: ApiDocsPanelProps) {
+  const { t } = useI18n();
   const [selected, setSelected] = useState<EndpointId>('generate');
   const [authHeaderMode, setAuthHeaderMode] = useState<'bearer' | 'x-api-key'>('bearer');
   const [secret, setSecret] = useState('JBSWY3DPEHPK3PXP');
@@ -192,10 +163,8 @@ export function ApiDocsPanel({ apiToken }: ApiDocsPanelProps) {
       {/* Endpoint selector */}
       <div className="space-y-2 lg:col-span-5">
         <div className="mb-3">
-          <h2 className="text-sm font-semibold text-[#111111]">Stateless REST Endpoints</h2>
-          <p className="mt-0.5 text-xs text-[#787774]">
-            Select an endpoint to inspect its request format and test against the live backend.
-          </p>
+          <h2 className="text-sm font-semibold text-[#111111]">{t.apiDocs.sectionTitle}</h2>
+          <p className="mt-0.5 text-xs text-[#787774]">{t.apiDocs.sectionSubtitle}</p>
         </div>
 
         {ENDPOINTS.map((ep) => {
@@ -226,7 +195,9 @@ export function ApiDocsPanel({ apiToken }: ApiDocsPanelProps) {
                 </span>
                 <code className="font-mono text-xs font-medium text-[#111111]">{ep.path}</code>
               </div>
-              <p className="mt-2 text-xs leading-relaxed text-[#787774]">{ep.summary}</p>
+              <p className="mt-2 text-xs leading-relaxed text-[#787774]">
+                {t.apiDocs.endpoints[ep.id]}
+              </p>
             </button>
           );
         })}
@@ -251,7 +222,7 @@ export function ApiDocsPanel({ apiToken }: ApiDocsPanelProps) {
               className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#111111] px-3 py-1.5 text-xs font-medium text-white transition-transform hover:bg-[#2F3437] active:scale-[0.98] disabled:opacity-50"
             >
               <Play weight="fill" className="h-3 w-3" />
-              {running ? 'Running...' : 'Run Request'}
+              {running ? t.apiDocs.running : t.apiDocs.runRequest}
             </button>
           </div>
 
@@ -259,7 +230,7 @@ export function ApiDocsPanel({ apiToken }: ApiDocsPanelProps) {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="block">
                 <span className="text-[11px] font-medium uppercase tracking-[0.05em] text-[#787774]">
-                  Test Secret
+                  {t.apiDocs.testSecret}
                 </span>
                 <input
                   type="text"
@@ -271,14 +242,14 @@ export function ApiDocsPanel({ apiToken }: ApiDocsPanelProps) {
 
               <label className="block">
                 <span className="text-[11px] font-medium uppercase tracking-[0.05em] text-[#787774]">
-                  Auth Header Style
+                  {t.apiDocs.authHeaderStyle}
                 </span>
                 <select
                   value={authHeaderMode}
                   onChange={(e) =>
                     setAuthHeaderMode(e.target.value as 'bearer' | 'x-api-key')
                   }
-                  className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-3 py-2 font-mono text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+                  className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-3 py-2 font-mono text-xs text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
                 >
                   <option value="bearer">Authorization: Bearer</option>
                   <option value="x-api-key">X-API-Key</option>
@@ -288,7 +259,7 @@ export function ApiDocsPanel({ apiToken }: ApiDocsPanelProps) {
               {selected === 'verify' && (
                 <label className="block sm:col-span-2">
                   <span className="text-[11px] font-medium uppercase tracking-[0.05em] text-[#787774]">
-                    Candidate Token
+                    {t.apiDocs.candidateToken}
                   </span>
                   <input
                     type="text"
@@ -303,7 +274,7 @@ export function ApiDocsPanel({ apiToken }: ApiDocsPanelProps) {
             <div>
               <div className="mb-1.5 flex items-center justify-between">
                 <span className="text-[11px] font-medium uppercase tracking-[0.05em] text-[#787774]">
-                  cURL Command
+                  {t.apiDocs.curlCommand}
                 </span>
                 <button
                   type="button"
@@ -313,12 +284,12 @@ export function ApiDocsPanel({ apiToken }: ApiDocsPanelProps) {
                   {copiedCurl ? (
                     <>
                       <Check weight="bold" className="h-3 w-3 text-[#346538]" />
-                      Copied
+                      {t.apiDocs.copied}
                     </>
                   ) : (
                     <>
                       <Copy weight="bold" className="h-3 w-3" />
-                      Copy
+                      {t.apiDocs.copy}
                     </>
                   )}
                 </button>
@@ -331,7 +302,7 @@ export function ApiDocsPanel({ apiToken }: ApiDocsPanelProps) {
             {requestConfig.body && (
               <div>
                 <span className="text-[11px] font-medium uppercase tracking-[0.05em] text-[#787774]">
-                  JSON Payload
+                  {t.apiDocs.jsonPayload}
                 </span>
                 <pre className="mt-1.5 overflow-x-auto rounded-[8px] border border-[#EAEAEA] bg-[#FBFBFA] p-3.5 font-mono text-xs leading-relaxed text-[#111111]">
                   <code>{JSON.stringify(requestConfig.body, null, 2)}</code>
@@ -342,7 +313,7 @@ export function ApiDocsPanel({ apiToken }: ApiDocsPanelProps) {
             <div>
               <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[11px] font-medium uppercase tracking-[0.05em] text-[#787774]">
-                  Live Response
+                  {t.apiDocs.liveResponse}
                 </span>
                 {responseMeta && (
                   <div className="flex items-center gap-2">
@@ -363,9 +334,7 @@ export function ApiDocsPanel({ apiToken }: ApiDocsPanelProps) {
               </div>
               <pre className="min-h-[130px] overflow-x-auto rounded-[8px] border border-[#EAEAEA] bg-[#FBFBFA] p-3.5 font-mono text-xs leading-relaxed text-[#111111]">
                 <code>
-                  {responseMeta
-                    ? responseMeta.body
-                    : '// Click "Run Request" to execute against the live API'}
+                  {responseMeta ? responseMeta.body : t.apiDocs.responsePlaceholder}
                 </code>
               </pre>
               {responseMeta?.cacheControl && (

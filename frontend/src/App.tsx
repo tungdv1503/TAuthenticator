@@ -5,6 +5,7 @@ import { GeneratorPanel } from './components/generator-panel';
 import { Header } from './components/header';
 import { SavedVault } from './components/saved-vault';
 import { VerifierPanel } from './components/verifier-panel';
+import { useI18n } from './i18n/i18n-context';
 import { fetchHealth, verifyApiTokenRequest } from './lib/api';
 import {
   createSavedAccount,
@@ -16,6 +17,7 @@ import {
 import type { ActiveTab, SavedAccount } from './types/totp';
 
 export function App() {
+  const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<ActiveTab>('generator');
   const [savedAccounts, setSavedAccounts] = useState<SavedAccount[]>(() =>
     loadSavedAccounts(),
@@ -32,7 +34,6 @@ export function App() {
     persistSavedAccounts(savedAccounts);
   }, [savedAccounts]);
 
-  // Check whether backend requires token auth and verify any stored token on load
   useEffect(() => {
     let cancelled = false;
     async function checkAuth() {
@@ -137,18 +138,19 @@ export function App() {
         <div className="mx-auto max-w-5xl px-5 py-10 sm:px-8 sm:py-12">
           <div className="max-w-2xl">
             <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#787774]">
-              RFC 6238 TOTP · Token Protected · Zero Database
+              {t.hero.eyebrow}
             </p>
-            <h1 className="mt-2.5 font-serif text-4xl leading-[1.08] tracking-[-0.025em] text-[#111111] sm:text-5xl">
-              Generate 2FA authentication codes over Web UI &amp; REST API.
+            <h1 className="mt-2.5 font-serif text-4xl leading-[1.12] tracking-[-0.02em] text-[#111111] sm:text-5xl">
+              {t.hero.title}
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-[#787774]">
-              Paste Base32 secret keys or <code className="font-mono text-[#111111]">otpauth://</code>{' '}
-              URIs for live codes, or call{' '}
+              {t.hero.descriptionBeforeCode}{' '}
+              <code className="font-mono text-[#111111]">otpauth://</code>{' '}
+              {t.hero.descriptionMiddle}{' '}
               <code className="rounded border border-[#EAEAEA] bg-white px-1.5 py-0.5 font-mono text-xs text-[#111111]">
                 POST /api/totp/generate
               </code>{' '}
-              from external systems using your API token.
+              {t.hero.descriptionAfterCode}
             </p>
           </div>
         </div>
@@ -191,10 +193,8 @@ export function App() {
 
       <footer className="mt-12 border-t border-[#EAEAEA]">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-5 py-6 text-xs text-[#787774] sm:px-8">
-          <span>TAuthenticator — Stateless TOTP engine powered by Node.js crypto.</span>
-          <span className="font-mono text-[11px]">
-            SHA-1 · SHA-256 · SHA-512 · Token Auth Enabled
-          </span>
+          <span>{t.footer.left}</span>
+          <span className="font-mono text-[11px]">{t.footer.right}</span>
         </div>
       </footer>
     </div>

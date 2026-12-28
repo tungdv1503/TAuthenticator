@@ -8,7 +8,8 @@ import {
   SignOut,
   WarningCircle,
 } from '@phosphor-icons/react';
-import { verifyApiTokenRequest } from '../lib/api';
+import { useI18n } from '../i18n/i18n-context';
+import { ApiError, verifyApiTokenRequest } from '../lib/api';
 
 interface ApiTokenBarProps {
   apiToken: string;
@@ -23,6 +24,7 @@ export function ApiTokenBar({
   onSaveToken,
   onClearToken,
 }: ApiTokenBarProps) {
+  const { t, translateApiError } = useI18n();
   const [draft, setDraft] = useState(apiToken);
   const [reveal, setReveal] = useState(false);
   const [checking, setChecking] = useState(false);
@@ -38,13 +40,14 @@ export function ApiTokenBar({
     try {
       await verifyApiTokenRequest(cleaned);
       onSaveToken(cleaned, true);
-      setFeedback({ type: 'ok', text: 'API token verified and saved locally in this browser.' });
+      setFeedback({ type: 'ok', text: t.tokenBar.verifiedSuccess });
     } catch (err) {
       onSaveToken(cleaned, false);
-      setFeedback({
-        type: 'err',
-        text: err instanceof Error ? err.message : 'Invalid API token.',
-      });
+      const message =
+        err instanceof ApiError
+          ? translateApiError(err.code, err.message)
+          : t.tokenBar.invalidDefault;
+      setFeedback({ type: 'err', text: message });
     } finally {
       setChecking(false);
     }
@@ -58,11 +61,13 @@ export function ApiTokenBar({
             <LockSimple weight="bold" className="h-3.5 w-3.5" />
           </div>
           <div>
-            <h2 className="text-sm font-semibold text-[#111111]">API Access Token Required</h2>
+            <h2 className="text-sm font-semibold text-[#111111]">{t.tokenBar.title}</h2>
             <p className="mt-0.5 text-xs text-[#787774]">
-              Paste your <code className="font-mono text-[#111111]">API_TOKEN</code> from{' '}
-              <code className="font-mono text-[#111111]">.env</code> to authorize Web UI requests.
-              Sent via <code className="font-mono text-[#111111]">Authorization: Bearer</code>.
+              {t.tokenBar.descriptionBeforeCode}{' '}
+              <code className="font-mono text-[#111111]">API_TOKEN</code>{' '}
+              {t.tokenBar.descriptionMiddle}{' '}
+              <code className="font-mono text-[#111111]">.env</code>{' '}
+              {t.tokenBar.descriptionAfterCode}
             </p>
           </div>
         </div>
@@ -78,7 +83,7 @@ export function ApiTokenBar({
             className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#EAEAEA] px-2.5 py-1.5 text-xs font-medium text-[#9F2F2D] transition-colors hover:bg-[#FDEBEC]"
           >
             <SignOut weight="bold" className="h-3.5 w-3.5" />
-            Remove Token
+            {t.tokenBar.removeToken}
           </button>
         )}
       </div>
@@ -102,9 +107,13 @@ export function ApiTokenBar({
             type="button"
             onClick={() => setReveal((v) => !v)}
             className="absolute top-1/2 right-2.5 -translate-y-1/2 text-[#787774] hover:text-[#111111]"
-            title={reveal ? 'Hide token' : 'Show token'}
+            title={reveal ? t.tokenBar.hideToken : t.tokenBar.showToken}
           >
-            {reveal ? <EyeSlash weight="bold" className="h-3.5 w-3.5" /> : <Eye weight="bold" className="h-3.5 w-3.5" />}
+            {reveal ? (
+              <EyeSlash weight="bold" className="h-3.5 w-3.5" />
+            ) : (
+              <Eye weight="bold" className="h-3.5 w-3.5" />
+            )}
           </button>
         </div>
 
@@ -113,7 +122,7 @@ export function ApiTokenBar({
           disabled={checking || !draft.trim()}
           className="inline-flex items-center justify-center rounded-[6px] bg-[#111111] px-4 py-2 text-xs font-medium text-white transition-transform hover:bg-[#2F3437] active:scale-[0.98] disabled:opacity-45"
         >
-          {checking ? 'Checking...' : 'Verify & Connect'}
+          {checking ? t.tokenBar.checking : t.tokenBar.verifyAndConnect}
         </button>
       </form>
 
@@ -135,9 +144,7 @@ export function ApiTokenBar({
       )}
 
       {!feedback && authStatus === 'invalid' && (
-        <p className="mt-2.5 text-xs text-[#9F2F2D]">
-          The saved token was rejected by the server (HTTP 401). Please update it above.
-        </p>
+        <p className="mt-2.5 text-xs text-[#9F2F2D]">{t.tokenBar.savedRejected}</p>
       )}
     </div>
   );

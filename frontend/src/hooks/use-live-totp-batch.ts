@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { fetchBatchTotp } from '../lib/api';
+import { ApiError, fetchBatchTotp } from '../lib/api';
 import type { BatchResultItem, TotpSettings } from '../types/totp';
 
 export interface BatchInputEntry {
@@ -8,10 +8,15 @@ export interface BatchInputEntry {
   input: string;
 }
 
+export interface LiveTotpError {
+  message: string;
+  code?: string;
+}
+
 export interface LiveTotpState {
   results: BatchResultItem[];
   loading: boolean;
-  error: string | null;
+  error: LiveTotpError | null;
   nowMs: number;
   refresh: () => void;
 }
@@ -27,7 +32,7 @@ export function useLiveTotpBatch(
 ): LiveTotpState {
   const [results, setResults] = useState<BatchResultItem[]>([]);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<LiveTotpError | null>(null);
   const [serverOffsetMs, setServerOffsetMs] = useState(0);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
@@ -64,7 +69,13 @@ export function useLiveTotpBatch(
       setResults(data.results);
     } catch (err) {
       if (reqId !== requestIdRef.current) return;
-      setError(err instanceof Error ? err.message : 'Unable to reach TOTP API.');
+      if (err instanceof ApiError) {
+        setError({ message: err.message, code: err.code });
+      } else {
+        setError({
+          message: err instanceof Error ? err.message : 'Unable to reach TOTP API.',
+        });
+      }
     } finally {
       if (reqId === requestIdRef.current) {
         isFetchingRef.current = false;

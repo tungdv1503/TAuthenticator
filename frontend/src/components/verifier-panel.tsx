@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { CheckCircle, ShieldCheck, XCircle } from '@phosphor-icons/react';
-import { verifyTotpCode } from '../lib/api';
+import { useI18n } from '../i18n/i18n-context';
+import { ApiError, verifyTotpCode } from '../lib/api';
 import type { TotpAlgorithm, VerifyResponse } from '../types/totp';
 
 export function VerifierPanel() {
+  const { t, translateApiError } = useI18n();
   const [input, setInput] = useState('JBSWY3DPEHPK3PXP');
   const [token, setToken] = useState('');
   const [windowSteps, setWindowSteps] = useState(1);
@@ -12,7 +14,7 @@ export function VerifierPanel() {
   const [algorithm, setAlgorithm] = useState<TotpAlgorithm>('SHA1');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<VerifyResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ code?: string; message: string } | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,7 +33,13 @@ export function VerifierPanel() {
       });
       setResult(response);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Verification request failed.');
+      if (err instanceof ApiError) {
+        setError({ code: err.code, message: err.message });
+      } else {
+        setError({
+          message: err instanceof Error ? err.message : t.verifier.requestFailed,
+        });
+      }
     } finally {
       setLoading(false);
     }
@@ -42,9 +50,9 @@ export function VerifierPanel() {
       <div className="rounded-[10px] border border-[#EAEAEA] bg-white p-6 sm:p-8">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold text-[#111111]">Verify TOTP Code</h2>
+            <h2 className="text-base font-semibold text-[#111111]">{t.verifier.title}</h2>
             <p className="mt-1 text-xs text-[#787774]">
-              Checks a user-supplied code against a Base32 secret using timing-safe comparison via{' '}
+              {t.verifier.descriptionBefore}{' '}
               <code className="font-mono text-[#111111]">POST /api/totp/verify</code>.
             </p>
           </div>
@@ -56,7 +64,7 @@ export function VerifierPanel() {
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div>
             <label className="block text-[11px] font-medium uppercase tracking-[0.05em] text-[#787774]">
-              Secret Key or otpauth:// URI
+              {t.verifier.secretField}
             </label>
             <input
               type="text"
@@ -71,7 +79,7 @@ export function VerifierPanel() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="block text-[11px] font-medium uppercase tracking-[0.05em] text-[#787774]">
-                OTP Code to Check
+                {t.verifier.codeField}
               </label>
               <input
                 type="text"
@@ -86,17 +94,17 @@ export function VerifierPanel() {
 
             <div>
               <label className="block text-[11px] font-medium uppercase tracking-[0.05em] text-[#787774]">
-                Clock Drift Window
+                {t.verifier.driftField}
               </label>
               <select
                 value={windowSteps}
                 onChange={(e) => setWindowSteps(Number(e.target.value))}
                 className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-3 py-2.5 font-mono text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
               >
-                <option value={0}>Exact step only (±0)</option>
-                <option value={1}>±1 step (recommended)</option>
-                <option value={2}>±2 steps</option>
-                <option value={3}>±3 steps</option>
+                <option value={0}>{t.verifier.driftExact}</option>
+                <option value={1}>{t.verifier.driftRecommended}</option>
+                <option value={2}>{t.verifier.driftSteps(2)}</option>
+                <option value={3}>{t.verifier.driftSteps(3)}</option>
               </select>
             </div>
           </div>
@@ -104,7 +112,7 @@ export function VerifierPanel() {
           <div className="grid grid-cols-3 gap-3">
             <label className="block">
               <span className="text-[11px] font-medium uppercase tracking-[0.05em] text-[#787774]">
-                Digits
+                {t.verifier.digits}
               </span>
               <select
                 value={digits}
@@ -119,7 +127,7 @@ export function VerifierPanel() {
 
             <label className="block">
               <span className="text-[11px] font-medium uppercase tracking-[0.05em] text-[#787774]">
-                Period
+                {t.verifier.period}
               </span>
               <select
                 value={period}
@@ -134,7 +142,7 @@ export function VerifierPanel() {
 
             <label className="block">
               <span className="text-[11px] font-medium uppercase tracking-[0.05em] text-[#787774]">
-                Hash
+                {t.verifier.hash}
               </span>
               <select
                 value={algorithm}
@@ -154,13 +162,13 @@ export function VerifierPanel() {
             className="inline-flex items-center gap-2 rounded-[6px] bg-[#111111] px-4 py-2.5 text-xs font-medium text-white transition-transform hover:bg-[#2F3437] active:scale-[0.98] disabled:opacity-50"
           >
             <ShieldCheck weight="bold" className="h-4 w-4" />
-            {loading ? 'Verifying...' : 'Verify Code'}
+            {loading ? t.verifier.verifying : t.verifier.verifyButton}
           </button>
         </form>
 
         {error && (
           <div className="mt-5 rounded-[8px] border border-[#F3D5D7] bg-[#FDEBEC] px-4 py-3 text-xs text-[#9F2F2D]">
-            {error}
+            {translateApiError(error.code, error.message)}
           </div>
         )}
 
@@ -179,14 +187,18 @@ export function VerifierPanel() {
             )}
             <div className="text-xs">
               <p className="font-semibold">
-                {result.valid ? 'Valid authentication code' : 'Invalid authentication code'}
+                {result.valid ? t.verifier.validTitle : t.verifier.invalidTitle}
               </p>
               <p className="mt-0.5 opacity-85">
                 {result.valid
                   ? result.delta === 0
-                    ? 'Matched current time window (delta 0).'
-                    : `Matched adjacent time window (delta ${result.delta && result.delta > 0 ? `+${result.delta}` : result.delta}).`
-                  : 'Code does not match any step within the selected drift window.'}
+                    ? t.verifier.deltaCurrent
+                    : t.verifier.deltaAdjacent(
+                        result.delta && result.delta > 0
+                          ? `+${result.delta}`
+                          : String(result.delta),
+                      )
+                  : t.verifier.invalidDetail}
               </p>
             </div>
           </div>

@@ -8,6 +8,7 @@ import {
   UploadSimple,
 } from '@phosphor-icons/react';
 import { useLiveTotpBatch } from '../hooks/use-live-totp-batch';
+import { useI18n } from '../i18n/i18n-context';
 import type { SavedAccount } from '../types/totp';
 import { OtpCard } from './otp-card';
 
@@ -28,6 +29,7 @@ export function SavedVault({
   onClearAll,
   authRevision,
 }: SavedVaultProps) {
+  const { t, translateApiError } = useI18n();
   const [label, setLabel] = useState('');
   const [secretInput, setSecretInput] = useState('');
   const [query, setQuery] = useState('');
@@ -58,7 +60,7 @@ export function SavedVault({
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault();
     if (!secretInput.trim()) return;
-    onAdd(label.trim() || 'Untitled Account', secretInput.trim());
+    onAdd(label.trim() || t.savedVault.defaultAccountName, secretInput.trim());
     setLabel('');
     setSecretInput('');
   };
@@ -83,7 +85,7 @@ export function SavedVault({
       const text = await file.text();
       const parsed = JSON.parse(text);
       if (!Array.isArray(parsed)) {
-        setImportFeedback('Invalid JSON format: expected an array of { label, input }.');
+        setImportFeedback(t.savedVault.importInvalidFormat);
         return;
       }
       const validItems = parsed.filter(
@@ -92,13 +94,16 @@ export function SavedVault({
       );
       onImport(
         validItems.map((item) => ({
-          label: typeof item.label === 'string' && item.label.trim() ? item.label.trim() : 'Imported',
+          label:
+            typeof item.label === 'string' && item.label.trim()
+              ? item.label.trim()
+              : t.savedVault.importedAccountName,
           input: item.input.trim(),
         })),
       );
-      setImportFeedback(`Imported ${validItems.length} account(s) into browser storage.`);
+      setImportFeedback(t.savedVault.importSuccess(validItems.length));
     } catch {
-      setImportFeedback('Failed to parse JSON backup file.');
+      setImportFeedback(t.savedVault.importParseError);
     } finally {
       e.target.value = '';
     }
@@ -110,8 +115,9 @@ export function SavedVault({
         <div className="flex items-center gap-2.5 text-xs text-[#956400]">
           <HardDrives weight="bold" className="h-4 w-4 shrink-0" />
           <span>
-            Browser-only storage (<code className="font-mono">localStorage</code>). Data stays on
-            this device and is never written to any server database.
+            {t.savedVault.bannerBefore}
+            <code className="font-mono">localStorage</code>
+            {t.savedVault.bannerAfter}
           </span>
         </div>
         <div className="flex items-center gap-2">
@@ -128,7 +134,7 @@ export function SavedVault({
             className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#EAEAEA] bg-white px-2.5 py-1.5 text-xs font-medium text-[#111111] transition-colors hover:bg-[#F7F6F3]"
           >
             <UploadSimple weight="bold" className="h-3.5 w-3.5" />
-            Import JSON
+            {t.savedVault.importJson}
           </button>
           <button
             type="button"
@@ -137,14 +143,12 @@ export function SavedVault({
             className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#EAEAEA] bg-white px-2.5 py-1.5 text-xs font-medium text-[#111111] transition-colors hover:bg-[#F7F6F3] disabled:opacity-40"
           >
             <DownloadSimple weight="bold" className="h-3.5 w-3.5" />
-            Export JSON
+            {t.savedVault.exportJson}
           </button>
         </div>
       </div>
 
-      {importFeedback && (
-        <p className="text-xs text-[#787774]">{importFeedback}</p>
-      )}
+      {importFeedback && <p className="text-xs text-[#787774]">{importFeedback}</p>}
 
       {/* Quick Add Form */}
       <form
@@ -153,20 +157,20 @@ export function SavedVault({
       >
         <div className="sm:col-span-4">
           <label className="block text-[11px] font-medium uppercase tracking-[0.05em] text-[#787774]">
-            Account Label
+            {t.savedVault.labelField}
           </label>
           <input
             type="text"
             value={label}
             onChange={(e) => setLabel(e.target.value)}
-            placeholder="e.g. GitHub Work"
+            placeholder={t.savedVault.labelPlaceholder}
             className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-3 py-2 text-xs text-[#111111] placeholder:text-[#A8A6A1] focus:border-[#111111] focus:bg-white focus:outline-none"
           />
         </div>
 
         <div className="sm:col-span-6">
           <label className="block text-[11px] font-medium uppercase tracking-[0.05em] text-[#787774]">
-            Base32 Secret or otpauth:// URI
+            {t.savedVault.secretField}
           </label>
           <input
             type="text"
@@ -184,7 +188,7 @@ export function SavedVault({
             className="inline-flex w-full items-center justify-center gap-1.5 rounded-[6px] bg-[#111111] px-4 py-2 text-xs font-medium text-white transition-transform hover:bg-[#2F3437] active:scale-[0.98]"
           >
             <Plus weight="bold" className="h-3.5 w-3.5" />
-            Save
+            {t.savedVault.saveButton}
           </button>
         </div>
       </form>
@@ -201,7 +205,7 @@ export function SavedVault({
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Filter saved accounts..."
+              placeholder={t.savedVault.searchPlaceholder}
               className="w-full rounded-[6px] border border-[#EAEAEA] bg-white py-1.5 pr-3 pl-8 text-xs text-[#111111] placeholder:text-[#A8A6A1] focus:border-[#111111] focus:outline-none"
             />
           </div>
@@ -212,23 +216,21 @@ export function SavedVault({
             className="inline-flex items-center gap-1.5 rounded-[6px] px-2.5 py-1.5 text-xs font-medium text-[#9F2F2D] transition-colors hover:bg-[#FDEBEC]"
           >
             <Trash weight="bold" className="h-3.5 w-3.5" />
-            Clear All Local
+            {t.savedVault.clearAll}
           </button>
         </div>
       )}
 
       {error && (
         <div className="rounded-[10px] border border-[#F3D5D7] bg-[#FDEBEC] px-4 py-3 text-xs text-[#9F2F2D]">
-          {error}
+          {translateApiError(error.code, error.message)}
         </div>
       )}
 
       {accounts.length === 0 ? (
         <div className="rounded-[10px] border border-dashed border-[#DCDCDC] bg-white/70 px-6 py-14 text-center">
-          <p className="font-serif text-2xl text-[#111111]">No saved browser entries</p>
-          <p className="mt-2 text-xs text-[#787774]">
-            Add a 2FA secret above or bookmark any generated card from the Generator tab.
-          </p>
+          <p className="font-serif text-2xl text-[#111111]">{t.savedVault.emptyTitle}</p>
+          <p className="mt-2 text-xs text-[#787774]">{t.savedVault.emptySubtitle}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -240,7 +242,7 @@ export function SavedVault({
                 item={item}
                 nowMs={nowMs}
                 index={idx}
-                fallbackTitle={matchedAccount?.label ?? `Saved #${idx + 1}`}
+                fallbackTitle={matchedAccount?.label ?? t.savedVault.fallbackSaved(idx + 1)}
                 onDelete={matchedAccount ? () => onDelete(matchedAccount.id) : undefined}
               />
             );

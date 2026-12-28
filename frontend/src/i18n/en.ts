@@ -140,7 +140,7 @@ export const en: TranslationDictionary = {
     liveResponse: 'Live Response',
     responsePlaceholder: '// Click "Run Request" to execute against the external API',
     endpoints: {
-      tok: '2fa.live drop-in compatible endpoint returning current token & remaining seconds.',
+      tok: 'Quick GET endpoint returning the current OTP token and remaining seconds.',
       'totp-get':
         'RESTful GET endpoint with optional ?digits, ?period, and ?algorithm query params.',
       generate:

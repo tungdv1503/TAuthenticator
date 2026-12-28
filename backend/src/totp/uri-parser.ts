@@ -85,7 +85,7 @@ export function parseFlexibleInput(input: string): ParsedTotpInput {
     return parseOtpAuthUri(trimmed);
   }
 
-  // Support pipe or tab separated "label | secret" (also common in 2fa.live batch workflows)
+  // Support pipe or tab separated "label | secret" for batch workflows
   const separatorMatch = trimmed.match(/^(.+?)\s*(?:\||\t)\s*([A-Za-z2-7\s=-]+)$/);
   if (separatorMatch) {
     const label = separatorMatch[1].trim();

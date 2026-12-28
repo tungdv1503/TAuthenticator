@@ -107,7 +107,7 @@ describe('TAuthenticator REST API (Token Protected)', () => {
     }
   });
 
-  it('GET /tok/:secret returns 2fa.live-compatible token with no-store headers', async () => {
+  it('GET /tok/:secret returns TOTP token with no-store headers', async () => {
     const res = await app.inject({
       method: 'GET',
       url: `/tok/${DEMO_SECRET}`,

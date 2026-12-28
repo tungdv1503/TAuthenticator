@@ -1,10 +1,10 @@
 # TAuthenticator
 
-Stateless 2FA TOTP Web UI & REST API (similar to `2fa.live`), built with **TypeScript**, **React + Vite + Tailwind CSS**, and **Node.js + Fastify**.
+Stateless 2FA TOTP Web UI & REST API, built with **TypeScript**, **React + Vite + Tailwind CSS**, and **Node.js + Fastify**.
 
 - **Zero Database**: Computes RFC 6238 TOTP tokens purely in memory using Node.js native `crypto.createHmac`.
 - **Privacy First**: Secrets are never written to logs or server storage. All OTP responses enforce `Cache-Control: no-store`.
-- **2fa.live Compatible**: Drop-in support for `GET /tok/:secret` plus batch generation, `otpauth://` URI parsing, and timing-safe verification.
+- **Flexible REST API**: Supports `GET /tok/:secret`, `POST /api/totp/generate`, batch generation, `otpauth://` URI parsing, and timing-safe verification.
 - **Browser-Only Vault**: Optionally bookmark frequently used secrets in `localStorage` with JSON export/import.
 
 ## Project Structure
@@ -78,7 +78,7 @@ Requests without a valid token receive `401 Unauthorized`. If `API_TOKEN` is mis
 | --- | --- | --- | --- |
 | `GET` | `/api/health` | Public | Service health check and current server timestamp |
 | `GET` | `/api/auth/verify` | Token | Verify that an API token is valid |
-| `GET` | `/tok/:secret` | Token | `2fa.live`-compatible OTP generation (`?digits=6&period=30&algorithm=SHA1`) |
+| `GET` | `/tok/:secret` | Token | Quick GET OTP generation (`?digits=6&period=30&algorithm=SHA1`) |
 | `GET` | `/api/totp/:secret` | Token | RESTful alias for `/tok/:secret` |
 | `POST` | `/api/totp/generate` | Token | Generate OTP from JSON body (`secret`, `uri`, or `input`) — keeps secrets out of URLs |
 | `POST` | `/api/totp/batch` | Token | Generate up to 100 OTP codes in a single request with per-item error isolation |
@@ -87,7 +87,7 @@ Requests without a valid token receive `401 Unauthorized`. If `API_TOKEN` is mis
 
 ### Examples
 
-**Quick GET (`2fa.live` compatible):**
+**Quick GET:**
 
 ```bash
 curl -s "http://127.0.0.1:3001/tok/JBSWY3DPEHPK3PXP" \

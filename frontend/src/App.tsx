@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { GithubLogo } from '@phosphor-icons/react';
 import { ApiDocsPanel } from './components/api-docs-panel';
 import { GeneratorPanel } from './components/generator-panel';
 import { Header } from './components/header';
@@ -126,9 +127,20 @@ export function App() {
       </main>
 
       <footer className="mt-10 border-t border-[#EAEAEA] sm:mt-12">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-5 text-xs text-[#787774] sm:px-8 sm:py-6">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-5 text-xs text-[#787774] sm:px-8 sm:py-6">
           <span>{t.footer.left}</span>
-          <span className="font-mono text-[11px]">{t.footer.right}</span>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="font-mono text-[11px]">{t.footer.right}</span>
+            <a
+              href="https://github.com/tungdv1503/TAuthenticator"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#EAEAEA] bg-white px-2.5 py-1 font-mono text-[11px] font-medium text-[#111111] transition-colors hover:border-[#111111] hover:bg-[#F7F6F3]"
+            >
+              <GithubLogo weight="bold" className="h-3.5 w-3.5" />
+              <span>GitHub</span>
+            </a>
+          </div>
         </div>
       </footer>
     </div>

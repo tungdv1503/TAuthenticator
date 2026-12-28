@@ -140,7 +140,7 @@ export const vi: TranslationDictionary = {
     liveResponse: 'Phản hồi thực tế',
     responsePlaceholder: '// Nhấn "Chạy thử" để gửi request trực tiếp tới API tích hợp',
     endpoints: {
-      tok: 'Tương thích trực tiếp kiểu 2fa.live, trả về mã hiện tại và số giây còn lại.',
+      tok: 'Endpoint GET nhanh trả về mã OTP hiện tại và số giây còn lại.',
       'totp-get':
         'Endpoint GET chuẩn REST hỗ trợ tham số tùy chọn ?digits, ?period và ?algorithm.',
       generate:

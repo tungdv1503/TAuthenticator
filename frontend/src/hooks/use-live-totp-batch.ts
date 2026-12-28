@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ApiError, fetchBatchTotp } from '../lib/api';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ApiError, fetchWebBatchTotp } from '../lib/api';
 import type { BatchResultItem, TotpSettings } from '../types/totp';
+import { useWebCooldown } from './use-web-cooldown';
 
 export interface BatchInputEntry {
   id?: string;
@@ -11,6 +12,7 @@ export interface BatchInputEntry {
 export interface LiveTotpError {
   message: string;
   code?: string;
+  retryAfterSeconds?: number;
 }
 
 export interface LiveTotpState {
@@ -18,18 +20,17 @@ export interface LiveTotpState {
   loading: boolean;
   error: LiveTotpError | null;
   nowMs: number;
-  refresh: () => void;
+  fetchNow: (entries: BatchInputEntry[], settings?: Partial<TotpSettings>) => Promise<void>;
+  clearResults: () => void;
 }
 
 /**
- * Fetches TOTP codes from the stateless backend API and auto-refreshes
- * seamlessly whenever any token crosses its expiresAt boundary.
+ * Calls the tokenless Web UI endpoint (/api/web/totp/batch) on explicit user request
+ * and respects the global 15-second cooldown. Automatically refreshes once a 30s TOTP
+ * window expires (only if cooldown has elapsed).
  */
-export function useLiveTotpBatch(
-  entries: BatchInputEntry[],
-  settings?: Partial<TotpSettings>,
-  authRevision = 0,
-): LiveTotpState {
+export function useLiveTotpBatch(): LiveTotpState {
+  const { isCoolingDown, remainingSeconds, startCooldown } = useWebCooldown();
   const [results, setResults] = useState<BatchResultItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<LiveTotpError | null>(null);
@@ -38,61 +39,82 @@ export function useLiveTotpBatch(
 
   const requestIdRef = useRef(0);
   const isFetchingRef = useRef(false);
+  const lastPayloadRef = useRef<{
+    entries: BatchInputEntry[];
+    settings?: Partial<TotpSettings>;
+  } | null>(null);
+  const isCoolingDownRef = useRef(isCoolingDown);
+  isCoolingDownRef.current = isCoolingDown;
 
-  const serializedEntries = useMemo(() => JSON.stringify(entries), [entries]);
-  const serializedSettings = useMemo(() => JSON.stringify(settings ?? {}), [settings]);
-
-  const runFetch = useCallback(async () => {
-    const parsedEntries: BatchInputEntry[] = JSON.parse(serializedEntries);
-    const parsedSettings: Partial<TotpSettings> = JSON.parse(serializedSettings);
-
-    if (parsedEntries.length === 0) {
-      requestIdRef.current += 1;
-      setResults([]);
-      setError(null);
-      setLoading(false);
-      return;
-    }
-
-    const reqId = ++requestIdRef.current;
-    isFetchingRef.current = true;
-    setLoading(true);
-    setError(null);
-
-    try {
-      const data = await fetchBatchTotp(parsedEntries, parsedSettings);
-      if (reqId !== requestIdRef.current) return;
-
-      const offset = data.serverTime - Date.now();
-      setServerOffsetMs(offset);
-      setNowMs(Date.now() + offset);
-      setResults(data.results);
-    } catch (err) {
-      if (reqId !== requestIdRef.current) return;
-      if (err instanceof ApiError) {
-        setError({ message: err.message, code: err.code });
-      } else {
-        setError({
-          message: err instanceof Error ? err.message : 'Unable to reach TOTP API.',
-        });
-      }
-    } finally {
-      if (reqId === requestIdRef.current) {
-        isFetchingRef.current = false;
+  const fetchNow = useCallback(
+    async (entries: BatchInputEntry[], settings?: Partial<TotpSettings>) => {
+      if (entries.length === 0) {
+        requestIdRef.current += 1;
+        lastPayloadRef.current = null;
+        setResults([]);
+        setError(null);
         setLoading(false);
+        return;
       }
-    }
-  }, [serializedEntries, serializedSettings]);
 
-  // Debounce input edits slightly so typing doesn't spam the API
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      void runFetch();
-    }, 180);
-    return () => window.clearTimeout(timer);
-  }, [runFetch, authRevision]);
+      if (isCoolingDownRef.current) {
+        setError({
+          code: 'WEB_COOLDOWN',
+          message: `Please wait ${remainingSeconds}s before sending another request.`,
+          retryAfterSeconds: remainingSeconds,
+        });
+        return;
+      }
 
-  // Smooth clock ticker + automatic boundary refresh
+      lastPayloadRef.current = { entries, settings };
+      const reqId = ++requestIdRef.current;
+      isFetchingRef.current = true;
+      setLoading(true);
+      setError(null);
+
+      try {
+        const data = await fetchWebBatchTotp(entries, settings);
+        if (reqId !== requestIdRef.current) return;
+
+        startCooldown(data.nextAllowedAt);
+        const offset = data.serverTime - Date.now();
+        setServerOffsetMs(offset);
+        setNowMs(Date.now() + offset);
+        setResults(data.results);
+      } catch (err) {
+        if (reqId !== requestIdRef.current) return;
+        if (err instanceof ApiError) {
+          if (err.code === 'WEB_COOLDOWN') {
+            startCooldown(err.nextAllowedAt, err.retryAfterSeconds);
+          }
+          setError({
+            message: err.message,
+            code: err.code,
+            retryAfterSeconds: err.retryAfterSeconds,
+          });
+        } else {
+          setError({
+            message: err instanceof Error ? err.message : 'Unable to reach TOTP API.',
+          });
+        }
+      } finally {
+        if (reqId === requestIdRef.current) {
+          isFetchingRef.current = false;
+          setLoading(false);
+        }
+      }
+    },
+    [remainingSeconds, startCooldown],
+  );
+
+  const clearResults = useCallback(() => {
+    requestIdRef.current += 1;
+    lastPayloadRef.current = null;
+    setResults([]);
+    setError(null);
+  }, []);
+
+  // Tick live countdown and auto-refresh once the 30s TOTP window expires (if cooldown is over)
   useEffect(() => {
     if (results.length === 0) return;
 
@@ -105,21 +127,26 @@ export function useLiveTotpBatch(
       const syncedNow = Date.now() + serverOffsetMs;
       setNowMs(syncedNow);
 
-      if (earliestExpiry !== null && syncedNow >= earliestExpiry && !isFetchingRef.current) {
-        void runFetch();
+      if (
+        earliestExpiry !== null &&
+        syncedNow >= earliestExpiry &&
+        !isFetchingRef.current &&
+        !isCoolingDownRef.current &&
+        lastPayloadRef.current
+      ) {
+        void fetchNow(lastPayloadRef.current.entries, lastPayloadRef.current.settings);
       }
     }, 250);
 
     return () => window.clearInterval(interval);
-  }, [results, serverOffsetMs, runFetch]);
+  }, [results, serverOffsetMs, fetchNow]);
 
   return {
     results,
     loading,
     error,
     nowMs,
-    refresh: () => {
-      void runFetch();
-    },
+    fetchNow,
+    clearResults,
   };
 }

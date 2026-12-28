@@ -38,12 +38,14 @@ export type BatchResultItem = BatchSuccessItem | BatchErrorItem;
 export interface BatchResponse {
   results: BatchResultItem[];
   serverTime: number;
+  nextAllowedAt?: number;
 }
 
 export interface VerifyResponse {
   valid: boolean;
   delta: number | null;
   serverTime: number;
+  nextAllowedAt?: number;
 }
 
 export interface ParseResponse {

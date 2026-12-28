@@ -1,7 +1,6 @@
 import type { SavedAccount } from '../types/totp';
 
 const ACCOUNTS_KEY = 'tauthenticator.saved.v1';
-const API_TOKEN_KEY = 'tauthenticator.api-token.v1';
 
 export function loadSavedAccounts(): SavedAccount[] {
   try {
@@ -38,21 +37,4 @@ export function createSavedAccount(label: string, input: string): SavedAccount {
     input: input.trim(),
     createdAt: Date.now(),
   };
-}
-
-export function loadApiToken(): string {
-  try {
-    return window.localStorage.getItem(API_TOKEN_KEY)?.trim() ?? '';
-  } catch {
-    return '';
-  }
-}
-
-export function persistApiToken(token: string): void {
-  const trimmed = token.trim();
-  if (!trimmed) {
-    window.localStorage.removeItem(API_TOKEN_KEY);
-    return;
-  }
-  window.localStorage.setItem(API_TOKEN_KEY, trimmed);
 }

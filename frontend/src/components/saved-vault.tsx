@@ -1,5 +1,7 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowsClockwise,
+  ClockCountdown,
   DownloadSimple,
   HardDrives,
   MagnifyingGlass,
@@ -8,6 +10,7 @@ import {
   UploadSimple,
 } from '@phosphor-icons/react';
 import { useLiveTotpBatch } from '../hooks/use-live-totp-batch';
+import { useWebCooldown } from '../hooks/use-web-cooldown';
 import { useI18n } from '../i18n/i18n-context';
 import type { SavedAccount } from '../types/totp';
 import { OtpCard } from './otp-card';
@@ -18,7 +21,6 @@ interface SavedVaultProps {
   onDelete: (id: string) => void;
   onImport: (items: Array<{ label: string; input: string }>) => void;
   onClearAll: () => void;
-  authRevision: number;
 }
 
 export function SavedVault({
@@ -27,35 +29,56 @@ export function SavedVault({
   onDelete,
   onImport,
   onClearAll,
-  authRevision,
 }: SavedVaultProps) {
   const { t, translateApiError } = useI18n();
+  const { isCoolingDown, remainingSeconds } = useWebCooldown();
   const [label, setLabel] = useState('');
   const [secretInput, setSecretInput] = useState('');
   const [query, setQuery] = useState('');
   const [importFeedback, setImportFeedback] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const autoLoadedRef = useRef(false);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return accounts;
-    return accounts.filter(
-      (acc) =>
-        acc.label.toLowerCase().includes(q) || acc.input.toLowerCase().includes(q),
-    );
-  }, [accounts, query]);
+  const { results, loading, nowMs, error, fetchNow, clearResults } = useLiveTotpBatch();
 
   const entries = useMemo(
     () =>
-      filtered.map((acc) => ({
+      accounts.map((acc) => ({
         id: acc.id,
         label: acc.label,
         input: acc.input,
       })),
-    [filtered],
+    [accounts],
   );
 
-  const { results, nowMs, error } = useLiveTotpBatch(entries, undefined, authRevision);
+  // Auto-load saved accounts once on opening the tab if cooldown is not active
+  useEffect(() => {
+    if (autoLoadedRef.current || entries.length === 0 || isCoolingDown) return;
+    autoLoadedRef.current = true;
+    void fetchNow(entries);
+  }, [entries, isCoolingDown, fetchNow]);
+
+  useEffect(() => {
+    if (accounts.length === 0) {
+      clearResults();
+    }
+  }, [accounts.length, clearResults]);
+
+  const filteredResults = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return results
+      .map((item) => {
+        const account = accounts.find((acc) => acc.id === item.id) ?? accounts[item.index];
+        return { item, account };
+      })
+      .filter(({ account }) => {
+        if (!account) return false;
+        if (!q) return true;
+        return (
+          account.label.toLowerCase().includes(q) || account.input.toLowerCase().includes(q)
+        );
+      });
+  }, [results, accounts, query]);
 
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,6 +86,11 @@ export function SavedVault({
     onAdd(label.trim() || t.savedVault.defaultAccountName, secretInput.trim());
     setLabel('');
     setSecretInput('');
+  };
+
+  const handleRefresh = () => {
+    if (entries.length === 0 || isCoolingDown) return;
+    void fetchNow(entries);
   };
 
   const handleExport = () => {
@@ -193,7 +221,7 @@ export function SavedVault({
         </div>
       </form>
 
-      {/* Search + Clear */}
+      {/* Search + Refresh + Clear */}
       {accounts.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="relative w-full max-w-xs">
@@ -210,14 +238,38 @@ export function SavedVault({
             />
           </div>
 
-          <button
-            type="button"
-            onClick={onClearAll}
-            className="inline-flex items-center gap-1.5 rounded-[6px] px-2.5 py-1.5 text-xs font-medium text-[#9F2F2D] transition-colors hover:bg-[#FDEBEC]"
-          >
-            <Trash weight="bold" className="h-3.5 w-3.5" />
-            {t.savedVault.clearAll}
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleRefresh}
+              disabled={loading || isCoolingDown}
+              className="otp-tabular inline-flex items-center gap-1.5 rounded-[6px] bg-[#111111] px-3 py-1.5 text-xs font-medium text-white transition-transform hover:bg-[#2F3437] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              {isCoolingDown ? (
+                <>
+                  <ClockCountdown weight="bold" className="h-3.5 w-3.5" />
+                  {t.savedVault.waitCooldown(remainingSeconds)}
+                </>
+              ) : (
+                <>
+                  <ArrowsClockwise
+                    weight="bold"
+                    className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`}
+                  />
+                  {t.savedVault.refreshCodes}
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={onClearAll}
+              className="inline-flex items-center gap-1.5 rounded-[6px] px-2.5 py-1.5 text-xs font-medium text-[#9F2F2D] transition-colors hover:bg-[#FDEBEC]"
+            >
+              <Trash weight="bold" className="h-3.5 w-3.5" />
+              {t.savedVault.clearAll}
+            </button>
+          </div>
         </div>
       )}
 
@@ -232,21 +284,22 @@ export function SavedVault({
           <p className="font-serif text-2xl text-[#111111]">{t.savedVault.emptyTitle}</p>
           <p className="mt-2 text-xs text-[#787774]">{t.savedVault.emptySubtitle}</p>
         </div>
+      ) : filteredResults.length === 0 && results.length === 0 ? (
+        <div className="rounded-[10px] border border-dashed border-[#DCDCDC] bg-white/70 px-6 py-10 text-center">
+          <p className="text-xs text-[#787774]">{t.savedVault.notLoadedYet}</p>
+        </div>
       ) : (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          {results.map((item, idx) => {
-            const matchedAccount = filtered[item.index];
-            return (
-              <OtpCard
-                key={matchedAccount?.id ?? item.index}
-                item={item}
-                nowMs={nowMs}
-                index={idx}
-                fallbackTitle={matchedAccount?.label ?? t.savedVault.fallbackSaved(idx + 1)}
-                onDelete={matchedAccount ? () => onDelete(matchedAccount.id) : undefined}
-              />
-            );
-          })}
+          {filteredResults.map(({ item, account }, idx) => (
+            <OtpCard
+              key={account?.id ?? item.index}
+              item={item}
+              nowMs={nowMs}
+              index={idx}
+              fallbackTitle={account?.label ?? t.savedVault.fallbackSaved(idx + 1)}
+              onDelete={account ? () => onDelete(account.id) : undefined}
+            />
+          ))}
         </div>
       )}
     </section>

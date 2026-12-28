@@ -19,7 +19,9 @@ async function main() {
           ? 'unauthenticated mode (ALLOW_UNAUTHENTICATED=true)'
           : 'BLOCKED — set API_TOKEN in .env to enable API calls';
 
-    console.log(`TAuthenticator API listening at ${address} (${authStatus})`);
+    console.log(
+      `TAuthenticator API listening at ${address} (external: ${authStatus}; web cooldown: ${config.webCooldownSeconds}s)`,
+    );
   } catch (error) {
     console.error('Failed to start TAuthenticator server:', error);
     process.exit(1);

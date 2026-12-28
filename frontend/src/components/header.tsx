@@ -1,13 +1,13 @@
 import {
   BookmarkSimple,
   CheckCircle,
+  ClockCountdown,
   Code,
   GlobeSimple,
   Key,
-  LockKey,
-  LockKeyOpen,
   ShieldCheck,
 } from '@phosphor-icons/react';
+import { useWebCooldown } from '../hooks/use-web-cooldown';
 import { useI18n } from '../i18n/i18n-context';
 import type { ActiveTab } from '../types/totp';
 
@@ -15,9 +15,6 @@ interface HeaderProps {
   activeTab: ActiveTab;
   onTabChange: (tab: ActiveTab) => void;
   savedCount: number;
-  authRequired: boolean;
-  authStatus: 'unknown' | 'valid' | 'invalid' | 'missing';
-  onToggleTokenPanel: () => void;
 }
 
 const TAB_ICONS: Array<{ id: ActiveTab; icon: typeof Key }> = [
@@ -27,15 +24,9 @@ const TAB_ICONS: Array<{ id: ActiveTab; icon: typeof Key }> = [
   { id: 'api', icon: Code },
 ];
 
-export function Header({
-  activeTab,
-  onTabChange,
-  savedCount,
-  authRequired,
-  authStatus,
-  onToggleTokenPanel,
-}: HeaderProps) {
+export function Header({ activeTab, onTabChange, savedCount }: HeaderProps) {
   const { locale, setLocale, t } = useI18n();
+  const { isCoolingDown, remainingSeconds } = useWebCooldown();
 
   return (
     <header className="sticky top-0 z-20 border-b border-[#EAEAEA] bg-[#F7F6F3]/90 backdrop-blur-sm">
@@ -114,35 +105,14 @@ export function Header({
             })}
           </div>
 
-          {authRequired && (
-            <button
-              type="button"
-              onClick={onToggleTokenPanel}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-medium uppercase tracking-[0.05em] transition-colors ${
-                authStatus === 'valid'
-                  ? 'bg-[#EDF3EC] text-[#346538] hover:bg-[#DFECDD]'
-                  : authStatus === 'invalid'
-                    ? 'bg-[#FDEBEC] text-[#9F2F2D] hover:bg-[#FADADD]'
-                    : 'bg-[#FBF3DB] text-[#956400] hover:bg-[#F5E8C0]'
-              }`}
-              title={t.header.tokenStatus.tooltip}
+          {isCoolingDown && (
+            <span
+              className="otp-tabular inline-flex items-center gap-1.5 rounded-full bg-[#FBF3DB] px-2.5 py-1 font-mono text-[11px] font-medium text-[#956400]"
+              title={t.header.cooldownTooltip(remainingSeconds)}
             >
-              {authStatus === 'valid' ? (
-                <>
-                  <LockKeyOpen weight="bold" className="h-3.5 w-3.5" />
-                  <span>{t.header.tokenStatus.active}</span>
-                </>
-              ) : (
-                <>
-                  <LockKey weight="bold" className="h-3.5 w-3.5" />
-                  <span>
-                    {authStatus === 'invalid'
-                      ? t.header.tokenStatus.invalid
-                      : t.header.tokenStatus.set}
-                  </span>
-                </>
-              )}
-            </button>
+              <ClockCountdown weight="bold" className="h-3.5 w-3.5" />
+              {t.header.cooldownBadge(remainingSeconds)}
+            </span>
           )}
         </div>
       </div>

@@ -12,40 +12,21 @@ export const en: TranslationDictionary = {
       verify: 'Verify',
       api: 'REST API',
     },
-    tokenStatus: {
-      active: 'Token Active',
-      invalid: 'Invalid Token',
-      set: 'Set Token',
-      tooltip: 'Configure API access token',
-    },
+    cooldownBadge: (seconds) => `Wait ${seconds}s`,
+    cooldownTooltip: (seconds) =>
+      `Anti-spam limit: next Web UI request available in ${seconds}s`,
     languageLabel: 'Switch language',
   },
   hero: {
-    eyebrow: 'RFC 6238 TOTP · Token Protected · Zero Database',
+    eyebrow: 'RFC 6238 TOTP · Zero Database · 15s Web Cooldown',
     title: 'Generate 2FA authentication codes over Web UI & REST API.',
-    descriptionBeforeCode: 'Paste Base32 secret keys or',
-    descriptionMiddle: 'URIs for live codes, or call',
-    descriptionAfterCode: 'from external systems using your API token.',
+    descriptionBeforeCode: 'Use the Web UI directly without a token, or integrate external systems via',
+    descriptionMiddle: 'with your',
+    descriptionAfterCode: '(no 15s web cooldown).',
   },
   footer: {
     left: 'TAuthenticator — Stateless TOTP engine powered by Node.js crypto.',
-    right: 'SHA-1 · SHA-256 · SHA-512 · Token Auth Enabled',
-  },
-  tokenBar: {
-    title: 'API Access Token Required',
-    descriptionBeforeCode: 'Paste your',
-    descriptionMiddle: 'from',
-    descriptionAfterCode:
-      'to authorize Web UI requests. Sent via Authorization: Bearer.',
-    removeToken: 'Remove Token',
-    hideToken: 'Hide token',
-    showToken: 'Show token',
-    checking: 'Checking...',
-    verifyAndConnect: 'Verify & Connect',
-    verifiedSuccess: 'API token verified and saved locally in this browser.',
-    invalidDefault: 'Invalid API token.',
-    savedRejected:
-      'The saved token was rejected by the server (HTTP 401). Please update it above.',
+    right: 'SHA-1 · SHA-256 · SHA-512 · Token Required for External API Only',
   },
   generator: {
     inputTitle: '2FA Secret Keys',
@@ -53,6 +34,9 @@ export const en: TranslationDictionary = {
     inputHintOr: 'or',
     revealSecrets: 'Reveal secrets',
     maskSecrets: 'Mask secrets on screen',
+    generateButton: 'Generate Codes',
+    generating: 'Generating...',
+    waitCooldown: (sec) => `Wait ${sec}s`,
     loadDemo: 'Load Demo',
     options: 'Options',
     clear: 'Clear',
@@ -61,16 +45,18 @@ export const en: TranslationDictionary = {
     period: 'Period',
     periodOption: (sec) => `${sec} sec`,
     hash: 'Hash',
-    privacyNoteBefore: 'Calculated live by the stateless REST API with',
-    privacyNoteAfter: 'Secrets are never logged or stored in any database.',
+    privacyNoteBefore: 'No API token required on the Web UI. Protected by',
+    privacyNoteAfter: (sec) =>
+      `and a ${sec}-second cooldown between web requests to prevent spam.`,
     outputTitle: 'Live Authentication Codes',
     sync: 'Sync',
-    syncTooltip: 'Force refresh from server',
+    syncTooltip: 'Refresh codes from server',
     copyAll: 'Copy All',
     copiedAll: 'Copied All',
     emptyTitle: 'Paste a 2FA secret to begin',
     emptyDescriptionBefore: 'Supports standard Base32 keys, bulk multi-line lists, and full',
-    emptyDescriptionAfter: 'URIs. Codes refresh automatically every 30 seconds.',
+    emptyDescriptionAfter: 'URIs. Click "Generate Codes" (or Ctrl+Enter) to fetch live codes.',
+    pendingChangesHint: 'Press "Generate Codes" to compute OTPs for your current input.',
     trySample: 'Try with sample secrets',
     fallbackSecret: (i) => `Secret #${i}`,
     fallbackAccount: (i) => `Account #${i}`,
@@ -100,10 +86,13 @@ export const en: TranslationDictionary = {
     secretField: 'Base32 Secret or otpauth:// URI',
     saveButton: 'Save',
     searchPlaceholder: 'Filter saved accounts...',
+    refreshCodes: 'Refresh Codes',
+    waitCooldown: (sec) => `Wait ${sec}s`,
     clearAll: 'Clear All Local',
     emptyTitle: 'No saved browser entries',
     emptySubtitle:
       'Add a 2FA secret above or bookmark any generated card from the Generator tab.',
+    notLoadedYet: 'Click "Refresh Codes" once the cooldown finishes to load your saved codes.',
     defaultAccountName: 'Untitled Account',
     importedAccountName: 'Imported',
     fallbackSaved: (i) => `Saved #${i}`,
@@ -111,7 +100,7 @@ export const en: TranslationDictionary = {
   verifier: {
     title: 'Verify TOTP Code',
     descriptionBefore:
-      'Checks a user-supplied code against a Base32 secret using timing-safe comparison via',
+      'Checks a user-supplied code against a Base32 secret using timing-safe comparison (no token required on Web UI, 15s anti-spam cooldown applies).',
     secretField: 'Secret Key or otpauth:// URI',
     codeField: 'OTP Code to Check',
     driftField: 'Clock Drift Window',
@@ -123,6 +112,7 @@ export const en: TranslationDictionary = {
     hash: 'Hash',
     verifyButton: 'Verify Code',
     verifying: 'Verifying...',
+    waitCooldown: (sec) => `Wait ${sec}s`,
     validTitle: 'Valid authentication code',
     invalidTitle: 'Invalid authentication code',
     deltaCurrent: 'Matched current time window (delta 0).',
@@ -131,11 +121,15 @@ export const en: TranslationDictionary = {
     requestFailed: 'Verification request failed.',
   },
   apiDocs: {
-    sectionTitle: 'Stateless REST Endpoints',
+    sectionTitle: 'External Integration API',
     sectionSubtitle:
-      'Select an endpoint to inspect its request format and test against the live backend.',
+      'These endpoints are for external systems and strictly require your API_TOKEN (no 15s web cooldown).',
+    externalOnlyNotice:
+      'API Token is only required for direct API integration (/api/totp/* and /tok/*), not for the Web UI.',
     runRequest: 'Run Request',
     running: 'Running...',
+    apiTokenLabel: 'API Token (for playground testing)',
+    apiTokenPlaceholder: 'Paste API_TOKEN from .env (leave empty to test 401)',
     testSecret: 'Test Secret',
     authHeaderStyle: 'Auth Header Style',
     candidateToken: 'Candidate Token',
@@ -144,7 +138,7 @@ export const en: TranslationDictionary = {
     copied: 'Copied',
     jsonPayload: 'JSON Payload',
     liveResponse: 'Live Response',
-    responsePlaceholder: '// Click "Run Request" to execute against the live API',
+    responsePlaceholder: '// Click "Run Request" to execute against the external API',
     endpoints: {
       tok: '2fa.live drop-in compatible endpoint returning current token & remaining seconds.',
       'totp-get':
@@ -159,9 +153,13 @@ export const en: TranslationDictionary = {
   },
   errors: {
     UNAUTHORIZED:
-      'Unauthorized. Please enter a valid API token to call this endpoint.',
+      'Unauthorized (401). External API endpoints require a valid API_TOKEN.',
     AUTH_NOT_CONFIGURED:
       'API token is not configured on the server. Set API_TOKEN in .env.',
+    WEB_COOLDOWN:
+      'Please wait 15 seconds between Web UI requests to prevent spam.',
+    WEB_ORIGIN_ONLY:
+      'This endpoint is reserved for the Web UI. Use /api/totp/* with API_TOKEN.',
     INVALID_SECRET: 'Invalid Base32 secret key or malformed otpauth:// URI.',
     INVALID_OPTION: 'Invalid TOTP parameter (digits, period, algorithm, or window).',
     MISSING_TOKEN: 'Please enter an OTP code to verify.',

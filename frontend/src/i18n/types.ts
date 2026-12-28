@@ -12,12 +12,8 @@ export interface TranslationDictionary {
       verify: string;
       api: string;
     };
-    tokenStatus: {
-      active: string;
-      invalid: string;
-      set: string;
-      tooltip: string;
-    };
+    cooldownBadge: (seconds: number) => string;
+    cooldownTooltip: (seconds: number) => string;
     languageLabel: string;
   };
   hero: {
@@ -31,26 +27,15 @@ export interface TranslationDictionary {
     left: string;
     right: string;
   };
-  tokenBar: {
-    title: string;
-    descriptionBeforeCode: string;
-    descriptionMiddle: string;
-    descriptionAfterCode: string;
-    removeToken: string;
-    hideToken: string;
-    showToken: string;
-    checking: string;
-    verifyAndConnect: string;
-    verifiedSuccess: string;
-    invalidDefault: string;
-    savedRejected: string;
-  };
   generator: {
     inputTitle: string;
     inputHintBefore: string;
     inputHintOr: string;
     revealSecrets: string;
     maskSecrets: string;
+    generateButton: string;
+    generating: string;
+    waitCooldown: (seconds: number) => string;
     loadDemo: string;
     options: string;
     clear: string;
@@ -60,7 +45,7 @@ export interface TranslationDictionary {
     periodOption: (sec: number) => string;
     hash: string;
     privacyNoteBefore: string;
-    privacyNoteAfter: string;
+    privacyNoteAfter: (cooldownSec: number) => string;
     outputTitle: string;
     sync: string;
     syncTooltip: string;
@@ -69,6 +54,7 @@ export interface TranslationDictionary {
     emptyTitle: string;
     emptyDescriptionBefore: string;
     emptyDescriptionAfter: string;
+    pendingChangesHint: string;
     trySample: string;
     fallbackSecret: (index: number) => string;
     fallbackAccount: (index: number) => string;
@@ -97,9 +83,12 @@ export interface TranslationDictionary {
     secretField: string;
     saveButton: string;
     searchPlaceholder: string;
+    refreshCodes: string;
+    waitCooldown: (seconds: number) => string;
     clearAll: string;
     emptyTitle: string;
     emptySubtitle: string;
+    notLoadedYet: string;
     defaultAccountName: string;
     importedAccountName: string;
     fallbackSaved: (index: number) => string;
@@ -118,6 +107,7 @@ export interface TranslationDictionary {
     hash: string;
     verifyButton: string;
     verifying: string;
+    waitCooldown: (seconds: number) => string;
     validTitle: string;
     invalidTitle: string;
     deltaCurrent: string;
@@ -128,8 +118,11 @@ export interface TranslationDictionary {
   apiDocs: {
     sectionTitle: string;
     sectionSubtitle: string;
+    externalOnlyNotice: string;
     runRequest: string;
     running: string;
+    apiTokenLabel: string;
+    apiTokenPlaceholder: string;
     testSecret: string;
     authHeaderStyle: string;
     candidateToken: string;

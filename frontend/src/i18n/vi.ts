@@ -12,40 +12,21 @@ export const vi: TranslationDictionary = {
       verify: 'Xác thực',
       api: 'REST API',
     },
-    tokenStatus: {
-      active: 'Đã kết nối Token',
-      invalid: 'Token không hợp lệ',
-      set: 'Nhập Token',
-      tooltip: 'Cấu hình API access token',
-    },
+    cooldownBadge: (seconds) => `Chờ ${seconds}s`,
+    cooldownTooltip: (seconds) =>
+      `Chống spam: có thể gửi yêu cầu tiếp theo từ Web sau ${seconds} giây`,
     languageLabel: 'Chuyển đổi ngôn ngữ',
   },
   hero: {
-    eyebrow: 'RFC 6238 TOTP · Bảo vệ bằng Token · Không Database',
+    eyebrow: 'RFC 6238 TOTP · Không Database · Chống Spam Web 15s',
     title: 'Tạo mã xác thực 2FA qua Giao diện Web & REST API.',
-    descriptionBeforeCode: 'Dán khóa bí mật Base32 hoặc đường dẫn',
-    descriptionMiddle: 'để lấy mã trực tiếp, hoặc gọi',
-    descriptionAfterCode: 'từ hệ thống khác bằng API token của bạn.',
+    descriptionBeforeCode: 'Dùng trực tiếp trên giao diện Web không cần nhập token, hoặc tích hợp hệ thống ngoài qua',
+    descriptionMiddle: 'kèm',
+    descriptionAfterCode: '(không giới hạn 15s).',
   },
   footer: {
     left: 'TAuthenticator — Bộ sinh mã TOTP stateless dùng Node.js crypto thuần.',
-    right: 'SHA-1 · SHA-256 · SHA-512 · Bật xác thực Token',
-  },
-  tokenBar: {
-    title: 'Yêu cầu API Access Token',
-    descriptionBeforeCode: 'Dán giá trị',
-    descriptionMiddle: 'từ file',
-    descriptionAfterCode:
-      'để xác thực yêu cầu từ Web UI. Tự động gửi qua Authorization: Bearer.',
-    removeToken: 'Xóa Token',
-    hideToken: 'Ẩn token',
-    showToken: 'Hiện token',
-    checking: 'Đang kiểm tra...',
-    verifyAndConnect: 'Xác thực & Kết nối',
-    verifiedSuccess: 'API token hợp lệ và đã lưu cục bộ trên trình duyệt này.',
-    invalidDefault: 'API token không hợp lệ.',
-    savedRejected:
-      'Token đã lưu bị server từ chối (HTTP 401). Vui lòng cập nhật lại ở trên.',
+    right: 'SHA-1 · SHA-256 · SHA-512 · Token chỉ áp dụng cho API ngoài',
   },
   generator: {
     inputTitle: 'Khóa bí mật 2FA',
@@ -53,6 +34,9 @@ export const vi: TranslationDictionary = {
     inputHintOr: 'hoặc',
     revealSecrets: 'Hiện khóa bí mật',
     maskSecrets: 'Làm mờ khóa trên màn hình',
+    generateButton: 'Tạo mã OTP',
+    generating: 'Đang tạo...',
+    waitCooldown: (sec) => `Chờ ${sec}s`,
     loadDemo: 'Dùng mẫu thử',
     options: 'Tùy chọn',
     clear: 'Xóa',
@@ -61,16 +45,18 @@ export const vi: TranslationDictionary = {
     period: 'Chu kỳ',
     periodOption: (sec) => `${sec} giây`,
     hash: 'Thuật toán',
-    privacyNoteBefore: 'Tính toán trực tiếp bằng REST API stateless với header',
-    privacyNoteAfter: 'Khóa bí mật không bao giờ bị ghi log hay lưu vào database.',
+    privacyNoteBefore: 'Không cần nhập API token trên Web UI. Bảo vệ bằng',
+    privacyNoteAfter: (sec) =>
+      `và giới hạn ${sec} giây/lần gửi yêu cầu từ web để chống spam.`,
     outputTitle: 'Mã xác thực trực tiếp',
     sync: 'Đồng bộ',
-    syncTooltip: 'Làm mới lại từ server',
+    syncTooltip: 'Làm mới mã từ server',
     copyAll: 'Sao chép tất cả',
     copiedAll: 'Đã sao chép',
     emptyTitle: 'Dán khóa 2FA để bắt đầu',
     emptyDescriptionBefore: 'Hỗ trợ khóa Base32 chuẩn, nhập hàng loạt nhiều dòng và link',
-    emptyDescriptionAfter: 'Mã tự động cập nhật mới sau mỗi 30 giây.',
+    emptyDescriptionAfter: 'Nhấn "Tạo mã OTP" (hoặc Ctrl+Enter) để lấy mã trực tiếp.',
+    pendingChangesHint: 'Nhấn "Tạo mã OTP" để sinh mã cho danh sách khóa bạn vừa nhập.',
     trySample: 'Thử với khóa mẫu',
     fallbackSecret: (i) => `Khóa #${i}`,
     fallbackAccount: (i) => `Tài khoản #${i}`,
@@ -100,10 +86,13 @@ export const vi: TranslationDictionary = {
     secretField: 'Khóa Base32 hoặc link otpauth://',
     saveButton: 'Lưu',
     searchPlaceholder: 'Tìm tài khoản đã lưu...',
+    refreshCodes: 'Lấy / Làm mới mã',
+    waitCooldown: (sec) => `Chờ ${sec}s`,
     clearAll: 'Xóa toàn bộ',
     emptyTitle: 'Chưa có tài khoản nào được lưu',
     emptySubtitle:
       'Thêm khóa 2FA ở khung trên hoặc nhấn nút lưu ở bất kỳ thẻ mã nào trong mục Tạo mã.',
+    notLoadedYet: 'Nhấn "Lấy / Làm mới mã" sau khi hết thời gian chờ để tải danh sách mã đã lưu.',
     defaultAccountName: 'Tài khoản chưa đặt tên',
     importedAccountName: 'Đã nhập',
     fallbackSaved: (i) => `Đã lưu #${i}`,
@@ -111,7 +100,7 @@ export const vi: TranslationDictionary = {
   verifier: {
     title: 'Xác thực mã TOTP',
     descriptionBefore:
-      'Kiểm tra mã OTP người dùng nhập với khóa bí mật bằng so sánh an toàn thời gian qua',
+      'Kiểm tra mã OTP người dùng nhập với khóa bí mật bằng so sánh an toàn thời gian (không cần token trên Web UI, áp dụng chống spam 15 giây/lần).',
     secretField: 'Khóa bí mật hoặc link otpauth://',
     codeField: 'Mã OTP cần kiểm tra',
     driftField: 'Cửa sổ lệch giờ',
@@ -123,6 +112,7 @@ export const vi: TranslationDictionary = {
     hash: 'Thuật toán',
     verifyButton: 'Kiểm tra mã',
     verifying: 'Đang kiểm tra...',
+    waitCooldown: (sec) => `Chờ ${sec}s`,
     validTitle: 'Mã xác thực hợp lệ',
     invalidTitle: 'Mã xác thực không hợp lệ',
     deltaCurrent: 'Khớp đúng khung thời gian hiện tại (delta 0).',
@@ -131,11 +121,15 @@ export const vi: TranslationDictionary = {
     requestFailed: 'Yêu cầu xác thực thất bại.',
   },
   apiDocs: {
-    sectionTitle: 'Danh sách REST Endpoints',
+    sectionTitle: 'REST API cho hệ thống tích hợp',
     sectionSubtitle:
-      'Chọn một endpoint để xem cấu trúc request và chạy thử trực tiếp với backend.',
+      'Các endpoint này dành cho hệ thống bên ngoài và bắt buộc dùng API_TOKEN (không bị giới hạn chờ 15s của Web UI).',
+    externalOnlyNotice:
+      'API Token chỉ áp dụng khi gọi API trực tiếp (/api/totp/* và /tok/*), không cần nhập khi dùng giao diện Web.',
     runRequest: 'Chạy thử',
     running: 'Đang gọi...',
+    apiTokenLabel: 'API Token (dùng để test trên Playground)',
+    apiTokenPlaceholder: 'Dán API_TOKEN từ file .env (để trống để test lỗi 401)',
     testSecret: 'Khóa bí mật thử nghiệm',
     authHeaderStyle: 'Kiểu Header xác thực',
     candidateToken: 'Mã OTP kiểm tra',
@@ -144,7 +138,7 @@ export const vi: TranslationDictionary = {
     copied: 'Đã chép',
     jsonPayload: 'Dữ liệu JSON',
     liveResponse: 'Phản hồi thực tế',
-    responsePlaceholder: '// Nhấn "Chạy thử" để gửi request trực tiếp tới API',
+    responsePlaceholder: '// Nhấn "Chạy thử" để gửi request trực tiếp tới API tích hợp',
     endpoints: {
       tok: 'Tương thích trực tiếp kiểu 2fa.live, trả về mã hiện tại và số giây còn lại.',
       'totp-get':
@@ -159,9 +153,13 @@ export const vi: TranslationDictionary = {
   },
   errors: {
     UNAUTHORIZED:
-      'Chưa được xác thực (401). Vui lòng nhập API token hợp lệ để gọi API.',
+      'Chưa được xác thực (401). API tích hợp bên ngoài bắt buộc phải có API_TOKEN hợp lệ.',
     AUTH_NOT_CONFIGURED:
       'Server chưa cấu hình API_TOKEN. Vui lòng thiết lập API_TOKEN trong file .env.',
+    WEB_COOLDOWN:
+      'Giao diện Web giới hạn tối đa 1 yêu cầu mỗi 15 giây để chống spam. Vui lòng chờ giây lát.',
+    WEB_ORIGIN_ONLY:
+      'Endpoint này chỉ dành riêng cho giao diện Web. Hãy gọi /api/totp/* kèm API_TOKEN.',
     INVALID_SECRET: 'Khóa Base32 không hợp lệ hoặc link otpauth:// bị sai định dạng.',
     INVALID_OPTION: 'Tham số TOTP không hợp lệ (digits, period, algorithm hoặc window).',
     MISSING_TOKEN: 'Vui lòng nhập mã OTP cần kiểm tra.',

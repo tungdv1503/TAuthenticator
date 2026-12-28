@@ -2,6 +2,7 @@ import type { FastifyInstance, preHandlerHookHandler } from 'fastify';
 
 export interface HealthRoutesOptions {
   authRequired: boolean;
+  webCooldownSeconds: number;
   authPreHandler: preHandlerHookHandler;
 }
 
@@ -16,12 +17,13 @@ export async function registerHealthRoutes(
       service: 't-authenticator-api',
       stateless: true,
       authRequired: options.authRequired,
+      webCooldownSeconds: options.webCooldownSeconds,
       serverTime: Date.now(),
       uptimeSeconds: Math.floor(process.uptime()),
     };
   });
 
-  // Protected endpoint so clients/UI can validate a token without generating an OTP
+  // Protected endpoint so external clients can verify an API token without generating an OTP
   app.get(
     '/api/auth/verify',
     { preHandler: options.authPreHandler },

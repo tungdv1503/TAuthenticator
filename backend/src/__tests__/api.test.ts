@@ -235,4 +235,84 @@ describe('TAuthenticator REST API (Token Protected)', () => {
       keyByteLength: 10,
     });
   });
+
+  it('Web UI routes work without API_TOKEN and enforce 15s anti-spam cooldown', async () => {
+    const webApp = await buildApp({
+      disableRateLimit: true,
+      config: {
+        apiTokens: [TEST_TOKEN],
+        allowUnauthenticated: false,
+        webCooldownSeconds: 15,
+        corsOrigin: 'http://localhost:5173',
+      },
+    });
+    await webApp.ready();
+
+    try {
+      // Non-browser direct call without Web headers is rejected with 403
+      const blockedDirect = await webApp.inject({
+        method: 'POST',
+        url: '/api/web/totp/batch',
+        payload: { items: [DEMO_SECRET] },
+      });
+      expect(blockedDirect.statusCode).toBe(403);
+      expect(blockedDirect.json().code).toBe('WEB_ORIGIN_ONLY');
+
+      // Cross-site request is rejected with 403
+      const blockedCrossSite = await webApp.inject({
+        method: 'POST',
+        url: '/api/web/totp/batch',
+        headers: {
+          'x-tauth-web': '1',
+          origin: 'https://evil.example',
+          'sec-fetch-site': 'cross-site',
+        },
+        payload: { items: [DEMO_SECRET] },
+      });
+      expect(blockedCrossSite.statusCode).toBe(403);
+      expect(blockedCrossSite.json().code).toBe('WEB_ORIGIN_ONLY');
+
+      // First legitimate Web UI request succeeds without API_TOKEN
+      const webHeaders = {
+        'x-tauth-web': '1',
+        origin: 'http://localhost:5173',
+        'sec-fetch-site': 'same-origin',
+      };
+      const firstReq = await webApp.inject({
+        method: 'POST',
+        url: '/api/web/totp/batch',
+        headers: webHeaders,
+        payload: { items: [`GitHub | ${DEMO_SECRET}`] },
+      });
+      expect(firstReq.statusCode).toBe(200);
+      expect(firstReq.headers['x-web-cooldown-seconds']).toBe('15');
+      expect(firstReq.json().results[0]).toMatchObject({ ok: true, label: 'GitHub' });
+      expect(typeof firstReq.json().nextAllowedAt).toBe('number');
+
+      // Immediate second Web UI request from same IP is blocked with 429 WEB_COOLDOWN
+      const secondReq = await webApp.inject({
+        method: 'POST',
+        url: '/api/web/totp/verify',
+        headers: webHeaders,
+        payload: { secret: DEMO_SECRET, token: firstReq.json().results[0].token },
+      });
+      expect(secondReq.statusCode).toBe(429);
+      expect(secondReq.json().code).toBe('WEB_COOLDOWN');
+      expect(secondReq.json().retryAfterSeconds).toBeGreaterThanOrEqual(1);
+      expect(secondReq.json().retryAfterSeconds).toBeLessThanOrEqual(15);
+      expect(Number(secondReq.headers['retry-after'])).toBeGreaterThanOrEqual(1);
+
+      // External API with API_TOKEN is NOT affected by the 15s web cooldown
+      const externalReq = await webApp.inject({
+        method: 'POST',
+        url: '/api/totp/generate',
+        headers: AUTH_HEADERS,
+        payload: { secret: DEMO_SECRET },
+      });
+      expect(externalReq.statusCode).toBe(200);
+      expect(externalReq.json().token).toMatch(/^\d{6}$/);
+    } finally {
+      await webApp.close();
+    }
+  });
 });

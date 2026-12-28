@@ -6,6 +6,7 @@ import rateLimit from '@fastify/rate-limit';
 import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { createTokenAuthHook } from './auth/token-auth.js';
+import { createWebGuardHook } from './auth/web-cooldown.js';
 import { loadConfig, type AppConfig } from './config.js';
 import { registerHealthRoutes } from './routes/health-routes.js';
 import { registerTotpRoutes } from './routes/totp-routes.js';
@@ -33,7 +34,8 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   await app.register(cors, {
     origin: config.corsOrigin,
     methods: ['GET', 'POST', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-API-Key'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-API-Key', 'X-TAuth-Web'],
+    exposedHeaders: ['Retry-After', 'X-Web-Cooldown-Seconds', 'X-Web-Next-Allowed-At'],
   });
 
   if (!options.disableRateLimit) {
@@ -59,10 +61,18 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     apiTokens: config.apiTokens,
     allowUnauthenticated: config.allowUnauthenticated,
   });
+  const webGuardPreHandler = createWebGuardHook({
+    cooldownMs: config.webCooldownSeconds * 1000,
+    corsOrigin: config.corsOrigin,
+  });
   const authRequired = !config.allowUnauthenticated || config.apiTokens.length > 0;
 
-  await registerHealthRoutes(app, { authRequired, authPreHandler });
-  await registerTotpRoutes(app, { authPreHandler });
+  await registerHealthRoutes(app, {
+    authRequired,
+    webCooldownSeconds: config.webCooldownSeconds,
+    authPreHandler,
+  });
+  await registerTotpRoutes(app, { authPreHandler, webGuardPreHandler });
 
   // Serve built frontend static assets when available (single-server production mode)
   const frontendDistPath = path.resolve(__dirname, '../../frontend/dist');

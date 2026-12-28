@@ -2,14 +2,17 @@ import { useMemo, useState } from 'react';
 import {
   ArrowsClockwise,
   Check,
+  ClockCountdown,
   Copy,
   Eraser,
   Eye,
   EyeSlash,
+  Key,
   SlidersHorizontal,
   Sparkle,
 } from '@phosphor-icons/react';
 import { useLiveTotpBatch } from '../hooks/use-live-totp-batch';
+import { useWebCooldown } from '../hooks/use-web-cooldown';
 import { useI18n } from '../i18n/i18n-context';
 import type { SavedAccount, TotpAlgorithm, TotpSettings } from '../types/totp';
 import { OtpCard } from './otp-card';
@@ -22,16 +25,14 @@ const SAMPLE_INPUT = [
 interface GeneratorPanelProps {
   savedAccounts: SavedAccount[];
   onSaveAccount: (label: string, rawInput: string) => void;
-  authRevision: number;
 }
 
-export function GeneratorPanel({
-  savedAccounts,
-  onSaveAccount,
-  authRevision,
-}: GeneratorPanelProps) {
+export function GeneratorPanel({ savedAccounts, onSaveAccount }: GeneratorPanelProps) {
   const { t, translateApiError } = useI18n();
+  const { cooldownSeconds, remainingSeconds, isCoolingDown } = useWebCooldown();
+
   const [rawText, setRawText] = useState('');
+  const [generatedLines, setGeneratedLines] = useState<string[]>([]);
   const [maskInput, setMaskInput] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
   const [copiedAll, setCopiedAll] = useState(false);
@@ -50,8 +51,6 @@ export function GeneratorPanel({
     [rawText],
   );
 
-  const entries = useMemo(() => lines.map((input) => ({ input })), [lines]);
-
   const apiOverrides = useMemo(() => {
     const overrides: Partial<TotpSettings> = {};
     if (settings.digits !== 6) overrides.digits = settings.digits;
@@ -60,11 +59,7 @@ export function GeneratorPanel({
     return overrides;
   }, [settings]);
 
-  const { results, loading, error, nowMs, refresh } = useLiveTotpBatch(
-    entries,
-    apiOverrides,
-    authRevision,
-  );
+  const { results, loading, error, nowMs, fetchNow, clearResults } = useLiveTotpBatch();
 
   const savedInputSet = useMemo(
     () => new Set(savedAccounts.map((acc) => acc.input.trim())),
@@ -72,6 +67,33 @@ export function GeneratorPanel({
   );
 
   const validResults = results.filter((r) => r.ok);
+
+  const triggerGenerate = (targetLines: string[] = lines) => {
+    if (targetLines.length === 0) {
+      setGeneratedLines([]);
+      clearResults();
+      return;
+    }
+    setGeneratedLines(targetLines);
+    void fetchNow(
+      targetLines.map((input) => ({ input })),
+      apiOverrides,
+    );
+  };
+
+  const handleLoadDemo = () => {
+    setRawText(SAMPLE_INPUT);
+    if (!isCoolingDown) {
+      const sampleLines = SAMPLE_INPUT.split('\n');
+      triggerGenerate(sampleLines);
+    }
+  };
+
+  const handleClear = () => {
+    setRawText('');
+    setGeneratedLines([]);
+    clearResults();
+  };
 
   const handleCopyAll = async () => {
     if (validResults.length === 0) return;
@@ -120,6 +142,12 @@ export function GeneratorPanel({
           <textarea
             value={rawText}
             onChange={(e) => setRawText(e.target.value)}
+            onKeyDown={(e) => {
+              if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !isCoolingDown && lines.length > 0) {
+                e.preventDefault();
+                triggerGenerate();
+              }
+            }}
             rows={7}
             spellCheck={false}
             autoComplete="off"
@@ -133,16 +161,36 @@ export function GeneratorPanel({
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => setRawText(SAMPLE_INPUT)}
-                className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#111111] px-3 py-1.5 text-xs font-medium text-white transition-transform hover:bg-[#2F3437] active:scale-[0.98]"
+                onClick={() => triggerGenerate()}
+                disabled={loading || isCoolingDown || lines.length === 0}
+                className="otp-tabular inline-flex items-center gap-1.5 rounded-[6px] bg-[#111111] px-3.5 py-2 text-xs font-medium text-white transition-transform hover:bg-[#2F3437] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                {isCoolingDown ? (
+                  <>
+                    <ClockCountdown weight="bold" className="h-3.5 w-3.5" />
+                    {t.generator.waitCooldown(remainingSeconds)}
+                  </>
+                ) : (
+                  <>
+                    <Key weight="bold" className="h-3.5 w-3.5" />
+                    {loading ? t.generator.generating : t.generator.generateButton}
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleLoadDemo}
+                className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#EAEAEA] bg-white px-3 py-2 text-xs font-medium text-[#111111] transition-colors hover:bg-[#F7F6F3]"
               >
                 <Sparkle weight="bold" className="h-3.5 w-3.5" />
                 {t.generator.loadDemo}
               </button>
+
               <button
                 type="button"
                 onClick={() => setShowOptions((v) => !v)}
-                className={`inline-flex items-center gap-1.5 rounded-[6px] border px-3 py-1.5 text-xs font-medium transition-colors ${
+                className={`inline-flex items-center gap-1.5 rounded-[6px] border px-2.5 py-2 text-xs font-medium transition-colors ${
                   showOptions
                     ? 'border-[#111111] bg-[#F7F6F3] text-[#111111]'
                     : 'border-[#EAEAEA] bg-white text-[#787774] hover:text-[#111111]'
@@ -156,8 +204,8 @@ export function GeneratorPanel({
             {rawText.length > 0 && (
               <button
                 type="button"
-                onClick={() => setRawText('')}
-                className="inline-flex items-center gap-1 rounded-[6px] px-2.5 py-1.5 text-xs font-medium text-[#787774] transition-colors hover:bg-[#F7F6F3] hover:text-[#111111]"
+                onClick={handleClear}
+                className="inline-flex items-center gap-1 rounded-[6px] px-2 py-1.5 text-xs font-medium text-[#787774] transition-colors hover:bg-[#F7F6F3] hover:text-[#111111]"
               >
                 <Eraser weight="bold" className="h-3.5 w-3.5" />
                 {t.generator.clear}
@@ -224,8 +272,8 @@ export function GeneratorPanel({
             {t.generator.privacyNoteBefore}{' '}
             <code className="rounded bg-[#F7F6F3] px-1 py-0.5 font-mono text-[#111111]">
               Cache-Control: no-store
-            </code>
-            . {t.generator.privacyNoteAfter}
+            </code>{' '}
+            {t.generator.privacyNoteAfter(cooldownSeconds)}
           </p>
         </div>
       </div>
@@ -237,9 +285,9 @@ export function GeneratorPanel({
             <h2 className="text-sm font-semibold text-[#111111]">
               {t.generator.outputTitle}
             </h2>
-            {lines.length > 0 && (
+            {results.length > 0 && (
               <span className="rounded-full bg-[#E1F3FE] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#1F6C9F]">
-                {validResults.length}/{lines.length}
+                {validResults.length}/{results.length}
               </span>
             )}
           </div>
@@ -249,16 +297,16 @@ export function GeneratorPanel({
               <>
                 <button
                   type="button"
-                  onClick={refresh}
-                  disabled={loading}
-                  className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#EAEAEA] bg-white px-2.5 py-1.5 text-xs font-medium text-[#787774] transition-colors hover:text-[#111111]"
+                  onClick={() => triggerGenerate()}
+                  disabled={loading || isCoolingDown}
+                  className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#EAEAEA] bg-white px-2.5 py-1.5 text-xs font-medium text-[#787774] transition-colors hover:text-[#111111] disabled:cursor-not-allowed disabled:opacity-45"
                   title={t.generator.syncTooltip}
                 >
                   <ArrowsClockwise
                     weight="bold"
                     className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`}
                   />
-                  {t.generator.sync}
+                  {isCoolingDown ? t.generator.waitCooldown(remainingSeconds) : t.generator.sync}
                 </button>
                 <button
                   type="button"
@@ -292,26 +340,30 @@ export function GeneratorPanel({
           </div>
         )}
 
-        {lines.length === 0 ? (
+        {results.length === 0 ? (
           <div className="flex min-h-[280px] flex-col items-center justify-center rounded-[10px] border border-dashed border-[#DCDCDC] bg-white/70 px-6 py-12 text-center">
-            <p className="font-serif text-2xl text-[#111111]">{t.generator.emptyTitle}</p>
+            <p className="font-serif text-2xl text-[#111111]">
+              {lines.length > 0 ? t.generator.pendingChangesHint : t.generator.emptyTitle}
+            </p>
             <p className="mt-2 max-w-sm text-xs leading-relaxed text-[#787774]">
               {t.generator.emptyDescriptionBefore}{' '}
               <code className="font-mono text-[#111111]">otpauth://totp/</code>{' '}
               {t.generator.emptyDescriptionAfter}
             </p>
-            <button
-              type="button"
-              onClick={() => setRawText(SAMPLE_INPUT)}
-              className="mt-5 rounded-[6px] border border-[#EAEAEA] bg-white px-3.5 py-2 text-xs font-medium text-[#111111] transition-colors hover:bg-[#F7F6F3]"
-            >
-              {t.generator.trySample}
-            </button>
+            {lines.length === 0 && (
+              <button
+                type="button"
+                onClick={handleLoadDemo}
+                className="mt-5 rounded-[6px] border border-[#EAEAEA] bg-white px-3.5 py-2 text-xs font-medium text-[#111111] transition-colors hover:bg-[#F7F6F3]"
+              >
+                {t.generator.trySample}
+              </button>
+            )}
           </div>
         ) : (
           <div className="space-y-3">
             {results.map((item, idx) => {
-              const rawLine = lines[item.index] ?? '';
+              const rawLine = generatedLines[item.index] ?? '';
               const defaultLabel = item.ok
                 ? item.label || item.issuer || t.generator.fallbackAccount(idx + 1)
                 : t.generator.fallbackLine(idx + 1);

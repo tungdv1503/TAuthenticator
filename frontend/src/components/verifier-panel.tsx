@@ -1,11 +1,14 @@
 import { useState } from 'react';
-import { CheckCircle, ShieldCheck, XCircle } from '@phosphor-icons/react';
+import { CheckCircle, ClockCountdown, ShieldCheck, XCircle } from '@phosphor-icons/react';
+import { useWebCooldown } from '../hooks/use-web-cooldown';
 import { useI18n } from '../i18n/i18n-context';
-import { ApiError, verifyTotpCode } from '../lib/api';
+import { ApiError, verifyWebTotpCode } from '../lib/api';
 import type { TotpAlgorithm, VerifyResponse } from '../types/totp';
 
 export function VerifierPanel() {
   const { t, translateApiError } = useI18n();
+  const { isCoolingDown, remainingSeconds, startCooldown } = useWebCooldown();
+
   const [input, setInput] = useState('JBSWY3DPEHPK3PXP');
   const [token, setToken] = useState('');
   const [windowSteps, setWindowSteps] = useState(1);
@@ -18,12 +21,14 @@ export function VerifierPanel() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isCoolingDown) return;
+
     setLoading(true);
     setError(null);
     setResult(null);
 
     try {
-      const response = await verifyTotpCode({
+      const response = await verifyWebTotpCode({
         input,
         token,
         window: windowSteps,
@@ -31,9 +36,13 @@ export function VerifierPanel() {
         period,
         algorithm,
       });
+      startCooldown(response.nextAllowedAt);
       setResult(response);
     } catch (err) {
       if (err instanceof ApiError) {
+        if (err.code === 'WEB_COOLDOWN') {
+          startCooldown(err.nextAllowedAt, err.retryAfterSeconds);
+        }
         setError({ code: err.code, message: err.message });
       } else {
         setError({
@@ -51,12 +60,11 @@ export function VerifierPanel() {
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold text-[#111111]">{t.verifier.title}</h2>
-            <p className="mt-1 text-xs text-[#787774]">
-              {t.verifier.descriptionBefore}{' '}
-              <code className="font-mono text-[#111111]">POST /api/totp/verify</code>.
+            <p className="mt-1 text-xs leading-relaxed text-[#787774]">
+              {t.verifier.descriptionBefore}
             </p>
           </div>
-          <span className="rounded-full bg-[#E1F3FE] px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.06em] text-[#1F6C9F]">
+          <span className="shrink-0 rounded-full bg-[#E1F3FE] px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.06em] text-[#1F6C9F]">
             RFC 6238
           </span>
         </div>
@@ -158,11 +166,20 @@ export function VerifierPanel() {
 
           <button
             type="submit"
-            disabled={loading}
-            className="inline-flex items-center gap-2 rounded-[6px] bg-[#111111] px-4 py-2.5 text-xs font-medium text-white transition-transform hover:bg-[#2F3437] active:scale-[0.98] disabled:opacity-50"
+            disabled={loading || isCoolingDown}
+            className="otp-tabular inline-flex items-center gap-2 rounded-[6px] bg-[#111111] px-4 py-2.5 text-xs font-medium text-white transition-transform hover:bg-[#2F3437] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
           >
-            <ShieldCheck weight="bold" className="h-4 w-4" />
-            {loading ? t.verifier.verifying : t.verifier.verifyButton}
+            {isCoolingDown ? (
+              <>
+                <ClockCountdown weight="bold" className="h-4 w-4" />
+                {t.verifier.waitCooldown(remainingSeconds)}
+              </>
+            ) : (
+              <>
+                <ShieldCheck weight="bold" className="h-4 w-4" />
+                {loading ? t.verifier.verifying : t.verifier.verifyButton}
+              </>
+            )}
           </button>
         </form>
 

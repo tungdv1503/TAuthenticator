@@ -1,99 +1,47 @@
 import { useEffect, useState } from 'react';
 import { ApiDocsPanel } from './components/api-docs-panel';
-import { ApiTokenBar } from './components/api-token-bar';
 import { GeneratorPanel } from './components/generator-panel';
 import { Header } from './components/header';
 import { SavedVault } from './components/saved-vault';
 import { VerifierPanel } from './components/verifier-panel';
+import { useWebCooldown } from './hooks/use-web-cooldown';
 import { useI18n } from './i18n/i18n-context';
-import { fetchHealth, verifyApiTokenRequest } from './lib/api';
+import { fetchHealth } from './lib/api';
 import {
   createSavedAccount,
-  loadApiToken,
   loadSavedAccounts,
-  persistApiToken,
   persistSavedAccounts,
 } from './lib/storage';
 import type { ActiveTab, SavedAccount } from './types/totp';
 
 export function App() {
   const { t } = useI18n();
+  const { setCooldownSeconds } = useWebCooldown();
   const [activeTab, setActiveTab] = useState<ActiveTab>('generator');
   const [savedAccounts, setSavedAccounts] = useState<SavedAccount[]>(() =>
     loadSavedAccounts(),
   );
-  const [apiToken, setApiToken] = useState<string>(() => loadApiToken());
-  const [authRequired, setAuthRequired] = useState<boolean>(true);
-  const [authStatus, setAuthStatus] = useState<'unknown' | 'valid' | 'invalid' | 'missing'>(
-    () => (loadApiToken() ? 'unknown' : 'missing'),
-  );
-  const [showTokenPanel, setShowTokenPanel] = useState<boolean>(() => !loadApiToken());
-  const [authRevision, setAuthRevision] = useState(0);
 
   useEffect(() => {
     persistSavedAccounts(savedAccounts);
   }, [savedAccounts]);
 
+  // Sync configured web cooldown duration from server health endpoint
   useEffect(() => {
     let cancelled = false;
-    async function checkAuth() {
-      try {
-        const health = await fetchHealth();
-        if (cancelled) return;
-        setAuthRequired(health.authRequired);
-
-        if (!health.authRequired) {
-          setAuthStatus('valid');
-          setShowTokenPanel(false);
-          return;
+    fetchHealth()
+      .then((health) => {
+        if (!cancelled && typeof health.webCooldownSeconds === 'number') {
+          setCooldownSeconds(health.webCooldownSeconds);
         }
-
-        const stored = loadApiToken();
-        if (!stored) {
-          setAuthStatus('missing');
-          setShowTokenPanel(true);
-          return;
-        }
-
-        try {
-          await verifyApiTokenRequest(stored);
-          if (!cancelled) {
-            setAuthStatus('valid');
-            setShowTokenPanel(false);
-          }
-        } catch {
-          if (!cancelled) {
-            setAuthStatus('invalid');
-            setShowTokenPanel(true);
-          }
-        }
-      } catch {
-        // Backend unreachable; keep UI usable
-      }
-    }
-    void checkAuth();
+      })
+      .catch(() => {
+        // Fallback to default 15s
+      });
     return () => {
       cancelled = true;
     };
-  }, []);
-
-  const handleSaveToken = (token: string, verified: boolean) => {
-    persistApiToken(token);
-    setApiToken(token);
-    setAuthStatus(verified ? 'valid' : 'invalid');
-    if (verified) {
-      setShowTokenPanel(false);
-      setAuthRevision((r) => r + 1);
-    }
-  };
-
-  const handleClearToken = () => {
-    persistApiToken('');
-    setApiToken('');
-    setAuthStatus('missing');
-    setShowTokenPanel(true);
-    setAuthRevision((r) => r + 1);
-  };
+  }, [setCooldownSeconds]);
 
   const handleSaveAccount = (label: string, input: string) => {
     const trimmed = input.trim();
@@ -128,9 +76,6 @@ export function App() {
         activeTab={activeTab}
         onTabChange={setActiveTab}
         savedCount={savedAccounts.length}
-        authRequired={authRequired}
-        authStatus={authStatus}
-        onToggleTokenPanel={() => setShowTokenPanel((v) => !v)}
       />
 
       {/* Editorial Hero Strip */}
@@ -145,11 +90,11 @@ export function App() {
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-[#787774]">
               {t.hero.descriptionBeforeCode}{' '}
-              <code className="font-mono text-[#111111]">otpauth://</code>{' '}
-              {t.hero.descriptionMiddle}{' '}
               <code className="rounded border border-[#EAEAEA] bg-white px-1.5 py-0.5 font-mono text-xs text-[#111111]">
                 POST /api/totp/generate
               </code>{' '}
+              {t.hero.descriptionMiddle}{' '}
+              <code className="font-mono text-[#111111]">API_TOKEN</code>{' '}
               {t.hero.descriptionAfterCode}
             </p>
           </div>
@@ -158,20 +103,10 @@ export function App() {
 
       {/* Main Content */}
       <main className="mx-auto max-w-5xl px-5 py-8 sm:px-8 sm:py-10">
-        {authRequired && showTokenPanel && (
-          <ApiTokenBar
-            apiToken={apiToken}
-            authStatus={authStatus}
-            onSaveToken={handleSaveToken}
-            onClearToken={handleClearToken}
-          />
-        )}
-
         {activeTab === 'generator' && (
           <GeneratorPanel
             savedAccounts={savedAccounts}
             onSaveAccount={handleSaveAccount}
-            authRevision={authRevision}
           />
         )}
 
@@ -182,13 +117,12 @@ export function App() {
             onDelete={handleDeleteAccount}
             onImport={handleImportAccounts}
             onClearAll={handleClearAll}
-            authRevision={authRevision}
           />
         )}
 
         {activeTab === 'verify' && <VerifierPanel />}
 
-        {activeTab === 'api' && <ApiDocsPanel apiToken={apiToken} />}
+        {activeTab === 'api' && <ApiDocsPanel />}
       </main>
 
       <footer className="mt-12 border-t border-[#EAEAEA]">

@@ -55,9 +55,10 @@ npm test
 npm run typecheck
 ```
 
-## API Authentication (Token Required)
+## Access Model: Web UI vs. External API
 
-All `/tok/*`, `/api/totp/*`, and `/api/auth/verify` endpoints require a valid API token configured via `API_TOKEN` (or comma-separated `API_TOKENS` for key rotation) in `.env`. Only `GET /api/health` is public.
+- **Web UI (`/api/web/totp/batch`, `/api/web/totp/verify`)**: Requires **no API token** for users in the browser, but enforces a strict **15-second server-side cooldown per IP** (`WEB_COOLDOWN_SECONDS=15`) plus same-origin checks to block spam (`429 WEB_COOLDOWN`).
+- **External Integration API (`/tok/*`, `/api/totp/*`, `/api/auth/verify`)**: Strictly requires a valid **`API_TOKEN`** (no 15-second web cooldown; standard high-throughput rate limit). Only `GET /api/health` is public.
 
 Generate a new 256-bit random token anytime:
 
@@ -65,11 +66,11 @@ Generate a new 256-bit random token anytime:
 npm run token:generate
 ```
 
-Send the token on every API call using either header:
+Send the token on every external API call using either header:
 - `Authorization: Bearer <API_TOKEN>`
 - `X-API-Key: <API_TOKEN>`
 
-Requests without a valid token receive `401 Unauthorized`. If `API_TOKEN` is missing from the server environment, protected endpoints fail closed with `503 Service Unavailable`.
+Requests without a valid token receive `401 Unauthorized`. If `API_TOKEN` is missing from the server environment, external endpoints fail closed with `503 Service Unavailable`.
 
 ## REST API Reference
 
@@ -136,8 +137,9 @@ curl -s -X POST "http://127.0.0.1:3001/api/totp/verify" \
 
 Copy `.env.example` to `.env` if you want to customize runtime settings:
 
-- `API_TOKEN` (**required**): Primary secret API token for authentication
+- `API_TOKEN` (**required for external API**): Primary secret API token for external integrations
 - `API_TOKENS` (optional): Comma-separated list of additional valid tokens for zero-downtime key rotation
+- `WEB_COOLDOWN_SECONDS` (default `15`): Minimum seconds between requests from the Web UI per IP
 - `ALLOW_UNAUTHENTICATED` (default `false`): Set `true` only if intentionally disabling token checks locally
 - `PORT` (default `3001`)
 - `HOST` (default `127.0.0.1`; set `0.0.0.0` to accept calls from other hosts/containers)

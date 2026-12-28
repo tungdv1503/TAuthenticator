@@ -1,0 +1,21 @@
+services:
+  t-authenticator:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: t-authenticator:latest
+    container_name: t-authenticator
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: ${PORT:-3001}
+    ports:
+      - "${PORT:-3001}:${PORT:-3001}"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true

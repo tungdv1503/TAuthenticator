@@ -29,6 +29,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   const app = Fastify({
     logger: false,
     bodyLimit: 256 * 1024, // 256 KB max JSON body
+    trustProxy: config.trustProxy,
   });
 
   await app.register(cors, {

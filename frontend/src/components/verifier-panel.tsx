@@ -56,7 +56,7 @@ export function VerifierPanel() {
 
   return (
     <section className="mx-auto max-w-2xl">
-      <div className="rounded-[10px] border border-[#EAEAEA] bg-white p-6 sm:p-8">
+      <div className="rounded-[10px] border border-[#EAEAEA] bg-white p-4 sm:p-8">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold text-[#111111]">{t.verifier.title}</h2>
@@ -80,7 +80,7 @@ export function VerifierPanel() {
               onChange={(e) => setInput(e.target.value)}
               required
               placeholder="JBSWY3DPEHPK3PXP"
-              className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-3.5 py-2.5 font-mono text-xs text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
+              className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-3.5 py-2.5 font-mono text-[15px] text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none sm:text-xs"
             />
           </div>
 
@@ -96,7 +96,7 @@ export function VerifierPanel() {
                 onChange={(e) => setToken(e.target.value)}
                 required
                 placeholder="123456"
-                className="otp-tabular mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-3.5 py-2.5 font-mono text-sm tracking-[0.12em] text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
+                className="otp-tabular mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-3.5 py-2.5 font-mono text-base tracking-[0.12em] text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none sm:text-sm"
               />
             </div>
 
@@ -107,7 +107,7 @@ export function VerifierPanel() {
               <select
                 value={windowSteps}
                 onChange={(e) => setWindowSteps(Number(e.target.value))}
-                className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-3 py-2.5 font-mono text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+                className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-3 py-2.5 font-mono text-[15px] text-[#111111] focus:border-[#111111] focus:outline-none sm:text-xs"
               >
                 <option value={0}>{t.verifier.driftExact}</option>
                 <option value={1}>{t.verifier.driftRecommended}</option>
@@ -167,7 +167,7 @@ export function VerifierPanel() {
           <button
             type="submit"
             disabled={loading || isCoolingDown}
-            className="otp-tabular inline-flex items-center gap-2 rounded-[6px] bg-[#111111] px-4 py-2.5 text-xs font-medium text-white transition-transform hover:bg-[#2F3437] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
+            className="otp-tabular inline-flex w-full items-center justify-center gap-2 rounded-[6px] bg-[#111111] px-4 py-2.5 text-xs font-medium text-white transition-transform hover:bg-[#2F3437] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto"
           >
             {isCoolingDown ? (
               <>

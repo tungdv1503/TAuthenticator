@@ -71,7 +71,7 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F6F3] text-[#111111]">
+    <div className="min-h-screen overflow-x-hidden bg-[#F7F6F3] text-[#111111]">
       <Header
         activeTab={activeTab}
         onTabChange={setActiveTab}
@@ -80,17 +80,17 @@ export function App() {
 
       {/* Editorial Hero Strip */}
       <div className="subtle-grid-bg border-b border-[#EAEAEA]">
-        <div className="mx-auto max-w-5xl px-5 py-10 sm:px-8 sm:py-12">
+        <div className="mx-auto max-w-5xl px-4 py-6 sm:px-8 sm:py-10">
           <div className="max-w-2xl">
-            <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#787774]">
+            <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#787774] sm:text-[11px]">
               {t.hero.eyebrow}
             </p>
-            <h1 className="mt-2.5 font-serif text-4xl leading-[1.12] tracking-[-0.02em] text-[#111111] sm:text-5xl">
+            <h1 className="mt-2 font-serif text-[28px] leading-[1.15] tracking-[-0.02em] text-[#111111] sm:mt-2.5 sm:text-4xl md:text-5xl">
               {t.hero.title}
             </h1>
-            <p className="mt-3 text-sm leading-relaxed text-[#787774]">
+            <p className="mt-2.5 text-[13px] leading-relaxed text-[#787774] sm:mt-3 sm:text-sm">
               {t.hero.descriptionBeforeCode}{' '}
-              <code className="rounded border border-[#EAEAEA] bg-white px-1.5 py-0.5 font-mono text-xs text-[#111111]">
+              <code className="rounded border border-[#EAEAEA] bg-white px-1.5 py-0.5 font-mono text-[11px] text-[#111111] sm:text-xs">
                 POST /api/totp/generate
               </code>{' '}
               {t.hero.descriptionMiddle}{' '}
@@ -102,7 +102,7 @@ export function App() {
       </div>
 
       {/* Main Content */}
-      <main className="mx-auto max-w-5xl px-5 py-8 sm:px-8 sm:py-10">
+      <main className="mx-auto max-w-5xl px-4 py-6 sm:px-8 sm:py-10">
         {activeTab === 'generator' && (
           <GeneratorPanel
             savedAccounts={savedAccounts}
@@ -125,8 +125,8 @@ export function App() {
         {activeTab === 'api' && <ApiDocsPanel />}
       </main>
 
-      <footer className="mt-12 border-t border-[#EAEAEA]">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-5 py-6 text-xs text-[#787774] sm:px-8">
+      <footer className="mt-10 border-t border-[#EAEAEA] sm:mt-12">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-5 text-xs text-[#787774] sm:px-8 sm:py-6">
           <span>{t.footer.left}</span>
           <span className="font-mono text-[11px]">{t.footer.right}</span>
         </div>

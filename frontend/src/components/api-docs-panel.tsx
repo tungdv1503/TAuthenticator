@@ -210,14 +210,14 @@ export function ApiDocsPanel() {
         </div>
 
         {/* Interactive Playground in minimalist Faux-OS Window Chrome */}
-        <div className="lg:col-span-7">
+        <div className="min-w-0 lg:col-span-7">
           <div className="overflow-hidden rounded-[10px] border border-[#EAEAEA] bg-white">
-            <div className="flex items-center justify-between border-b border-[#EAEAEA] bg-[#FBFBFA] px-4 py-3">
-              <div className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#E0DFDC]" />
-                <span className="h-2.5 w-2.5 rounded-full bg-[#E0DFDC]" />
-                <span className="h-2.5 w-2.5 rounded-full bg-[#E0DFDC]" />
-                <span className="ml-2 font-mono text-[11px] text-[#787774]">
+            <div className="flex items-center justify-between gap-2 border-b border-[#EAEAEA] bg-[#FBFBFA] px-3.5 py-3 sm:px-4">
+              <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#E0DFDC]" />
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#E0DFDC]" />
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#E0DFDC]" />
+                <span className="ml-1.5 truncate font-mono text-[11px] text-[#787774]">
                   {requestConfig.method} {requestConfig.urlPath}
                 </span>
               </div>
@@ -225,14 +225,14 @@ export function ApiDocsPanel() {
                 type="button"
                 onClick={handleRun}
                 disabled={running}
-                className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#111111] px-3 py-1.5 text-xs font-medium text-white transition-transform hover:bg-[#2F3437] active:scale-[0.98] disabled:opacity-50"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-[6px] bg-[#111111] px-3 py-1.5 text-xs font-medium text-white transition-transform hover:bg-[#2F3437] active:scale-[0.98] disabled:opacity-50"
               >
                 <Play weight="fill" className="h-3 w-3" />
                 {running ? t.apiDocs.running : t.apiDocs.runRequest}
               </button>
             </div>
 
-            <div className="space-y-5 p-6">
+            <div className="space-y-5 p-4 sm:p-6">
               <div>
                 <span className="text-[11px] font-medium uppercase tracking-[0.05em] text-[#787774]">
                   {t.apiDocs.apiTokenLabel}
@@ -245,7 +245,7 @@ export function ApiDocsPanel() {
                     placeholder={t.apiDocs.apiTokenPlaceholder}
                     autoComplete="off"
                     spellCheck={false}
-                    className="w-full rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] py-2 pr-9 pl-3 font-mono text-xs text-[#111111] placeholder:text-[#A8A6A1] focus:border-[#111111] focus:bg-white focus:outline-none"
+                    className="w-full rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] py-2.5 pr-9 pl-3 font-mono text-[15px] text-[#111111] placeholder:text-[#A8A6A1] focus:border-[#111111] focus:bg-white focus:outline-none sm:py-2 sm:text-xs"
                   />
                   <button
                     type="button"
@@ -270,7 +270,7 @@ export function ApiDocsPanel() {
                     type="text"
                     value={secret}
                     onChange={(e) => setSecret(e.target.value)}
-                    className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-3 py-2 font-mono text-xs text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
+                    className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-3 py-2.5 font-mono text-[15px] text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none sm:py-2 sm:text-xs"
                   />
                 </label>
 
@@ -283,7 +283,7 @@ export function ApiDocsPanel() {
                     onChange={(e) =>
                       setAuthHeaderMode(e.target.value as 'bearer' | 'x-api-key')
                     }
-                    className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-3 py-2 font-mono text-xs text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
+                    className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-3 py-2.5 font-mono text-[15px] text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none sm:py-2 sm:text-xs"
                   >
                     <option value="bearer">Authorization: Bearer</option>
                     <option value="x-api-key">X-API-Key</option>
@@ -299,7 +299,7 @@ export function ApiDocsPanel() {
                       type="text"
                       value={verifyCode}
                       onChange={(e) => setVerifyCode(e.target.value)}
-                      className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-3 py-2 font-mono text-xs text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
+                      className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-3 py-2.5 font-mono text-[15px] text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none sm:py-2 sm:text-xs"
                     />
                   </label>
                 )}
@@ -328,7 +328,7 @@ export function ApiDocsPanel() {
                     )}
                   </button>
                 </div>
-                <pre className="overflow-x-auto rounded-[8px] border border-[#EAEAEA] bg-[#F7F6F3] p-3.5 font-mono text-xs leading-relaxed text-[#111111]">
+                <pre className="max-w-full overflow-x-auto rounded-[8px] border border-[#EAEAEA] bg-[#F7F6F3] p-3 font-mono text-[11px] leading-relaxed text-[#111111] sm:p-3.5 sm:text-xs">
                   <code>{curlSnippet}</code>
                 </pre>
               </div>
@@ -338,7 +338,7 @@ export function ApiDocsPanel() {
                   <span className="text-[11px] font-medium uppercase tracking-[0.05em] text-[#787774]">
                     {t.apiDocs.jsonPayload}
                   </span>
-                  <pre className="mt-1.5 overflow-x-auto rounded-[8px] border border-[#EAEAEA] bg-[#FBFBFA] p-3.5 font-mono text-xs leading-relaxed text-[#111111]">
+                  <pre className="mt-1.5 max-w-full overflow-x-auto rounded-[8px] border border-[#EAEAEA] bg-[#FBFBFA] p-3 font-mono text-[11px] leading-relaxed text-[#111111] sm:p-3.5 sm:text-xs">
                     <code>{JSON.stringify(requestConfig.body, null, 2)}</code>
                   </pre>
                 </div>
@@ -366,7 +366,7 @@ export function ApiDocsPanel() {
                     </div>
                   )}
                 </div>
-                <pre className="min-h-[130px] overflow-x-auto rounded-[8px] border border-[#EAEAEA] bg-[#FBFBFA] p-3.5 font-mono text-xs leading-relaxed text-[#111111]">
+                <pre className="min-h-[130px] max-w-full overflow-x-auto rounded-[8px] border border-[#EAEAEA] bg-[#FBFBFA] p-3 font-mono text-[11px] leading-relaxed text-[#111111] sm:p-3.5 sm:text-xs">
                   <code>
                     {responseMeta ? responseMeta.body : t.apiDocs.responsePlaceholder}
                   </code>

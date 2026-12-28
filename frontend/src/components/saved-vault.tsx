@@ -181,7 +181,7 @@ export function SavedVault({
       {/* Quick Add Form */}
       <form
         onSubmit={handleAdd}
-        className="grid grid-cols-1 gap-3 rounded-[10px] border border-[#EAEAEA] bg-white p-5 sm:grid-cols-12"
+        className="grid grid-cols-1 gap-3 rounded-[10px] border border-[#EAEAEA] bg-white p-4 sm:grid-cols-12 sm:p-5"
       >
         <div className="sm:col-span-4">
           <label className="block text-[11px] font-medium uppercase tracking-[0.05em] text-[#787774]">
@@ -192,7 +192,7 @@ export function SavedVault({
             value={label}
             onChange={(e) => setLabel(e.target.value)}
             placeholder={t.savedVault.labelPlaceholder}
-            className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-3 py-2 text-xs text-[#111111] placeholder:text-[#A8A6A1] focus:border-[#111111] focus:bg-white focus:outline-none"
+            className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-3 py-2.5 text-[15px] text-[#111111] placeholder:text-[#A8A6A1] focus:border-[#111111] focus:bg-white focus:outline-none sm:py-2 sm:text-xs"
           />
         </div>
 
@@ -206,14 +206,14 @@ export function SavedVault({
             onChange={(e) => setSecretInput(e.target.value)}
             placeholder="JBSWY3DPEHPK3PXP"
             required
-            className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-3 py-2 font-mono text-xs text-[#111111] placeholder:text-[#A8A6A1] focus:border-[#111111] focus:bg-white focus:outline-none"
+            className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-3 py-2.5 font-mono text-[15px] text-[#111111] placeholder:text-[#A8A6A1] focus:border-[#111111] focus:bg-white focus:outline-none sm:py-2 sm:text-xs"
           />
         </div>
 
         <div className="flex items-end sm:col-span-2">
           <button
             type="submit"
-            className="inline-flex w-full items-center justify-center gap-1.5 rounded-[6px] bg-[#111111] px-4 py-2 text-xs font-medium text-white transition-transform hover:bg-[#2F3437] active:scale-[0.98]"
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-[6px] bg-[#111111] px-4 py-2.5 text-xs font-medium text-white transition-transform hover:bg-[#2F3437] active:scale-[0.98] sm:py-2"
           >
             <Plus weight="bold" className="h-3.5 w-3.5" />
             {t.savedVault.saveButton}
@@ -223,8 +223,8 @@ export function SavedVault({
 
       {/* Search + Refresh + Clear */}
       {accounts.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="relative w-full max-w-xs">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <div className="relative w-full sm:max-w-xs">
             <MagnifyingGlass
               weight="bold"
               className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#787774]"
@@ -234,7 +234,7 @@ export function SavedVault({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t.savedVault.searchPlaceholder}
-              className="w-full rounded-[6px] border border-[#EAEAEA] bg-white py-1.5 pr-3 pl-8 text-xs text-[#111111] placeholder:text-[#A8A6A1] focus:border-[#111111] focus:outline-none"
+              className="w-full rounded-[6px] border border-[#EAEAEA] bg-white py-2 pr-3 pl-8 text-[15px] text-[#111111] placeholder:text-[#A8A6A1] focus:border-[#111111] focus:outline-none sm:py-1.5 sm:text-xs"
             />
           </div>
 
@@ -243,7 +243,7 @@ export function SavedVault({
               type="button"
               onClick={handleRefresh}
               disabled={loading || isCoolingDown}
-              className="otp-tabular inline-flex items-center gap-1.5 rounded-[6px] bg-[#111111] px-3 py-1.5 text-xs font-medium text-white transition-transform hover:bg-[#2F3437] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
+              className="otp-tabular inline-flex flex-1 items-center justify-center gap-1.5 rounded-[6px] bg-[#111111] px-3 py-2 text-xs font-medium text-white transition-transform hover:bg-[#2F3437] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 sm:flex-none sm:py-1.5"
             >
               {isCoolingDown ? (
                 <>

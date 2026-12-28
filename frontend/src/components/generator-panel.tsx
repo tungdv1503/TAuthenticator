@@ -113,7 +113,7 @@ export function GeneratorPanel({ savedAccounts, onSaveAccount }: GeneratorPanelP
     <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
       {/* Left column: Secret Input */}
       <div className="lg:col-span-5">
-        <div className="rounded-[10px] border border-[#EAEAEA] bg-white p-6">
+        <div className="rounded-[10px] border border-[#EAEAEA] bg-white p-4 sm:p-6">
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-semibold text-[#111111]">
@@ -148,22 +148,22 @@ export function GeneratorPanel({ savedAccounts, onSaveAccount }: GeneratorPanelP
                 triggerGenerate();
               }
             }}
-            rows={7}
+            rows={6}
             spellCheck={false}
             autoComplete="off"
             placeholder={'JBSWY3DPEHPK3PXP\nGitHub | GEZDGNBVGY3TQOJQ\notpauth://totp/...'}
-            className={`mt-4 w-full resize-y rounded-[8px] border border-[#EAEAEA] bg-[#FBFBFA] p-3.5 font-mono text-xs leading-relaxed text-[#111111] placeholder:text-[#A8A6A1] focus:border-[#111111] focus:bg-white focus:outline-none ${
+            className={`mt-4 w-full resize-y rounded-[8px] border border-[#EAEAEA] bg-[#FBFBFA] p-3.5 font-mono text-[15px] leading-relaxed text-[#111111] placeholder:text-[#A8A6A1] focus:border-[#111111] focus:bg-white focus:outline-none sm:text-xs ${
               maskInput ? 'blur-[4px] focus:blur-none' : ''
             }`}
           />
 
-          <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2">
+          <div className="mt-3.5 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => triggerGenerate()}
                 disabled={loading || isCoolingDown || lines.length === 0}
-                className="otp-tabular inline-flex items-center gap-1.5 rounded-[6px] bg-[#111111] px-3.5 py-2 text-xs font-medium text-white transition-transform hover:bg-[#2F3437] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
+                className="otp-tabular inline-flex w-full items-center justify-center gap-1.5 rounded-[6px] bg-[#111111] px-3.5 py-2.5 text-xs font-medium text-white transition-transform hover:bg-[#2F3437] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto sm:py-2"
               >
                 {isCoolingDown ? (
                   <>
@@ -181,7 +181,7 @@ export function GeneratorPanel({ savedAccounts, onSaveAccount }: GeneratorPanelP
               <button
                 type="button"
                 onClick={handleLoadDemo}
-                className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#EAEAEA] bg-white px-3 py-2 text-xs font-medium text-[#111111] transition-colors hover:bg-[#F7F6F3]"
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-[6px] border border-[#EAEAEA] bg-white px-3 py-2 text-xs font-medium text-[#111111] transition-colors hover:bg-[#F7F6F3] sm:flex-none"
               >
                 <Sparkle weight="bold" className="h-3.5 w-3.5" />
                 {t.generator.loadDemo}
@@ -190,7 +190,7 @@ export function GeneratorPanel({ savedAccounts, onSaveAccount }: GeneratorPanelP
               <button
                 type="button"
                 onClick={() => setShowOptions((v) => !v)}
-                className={`inline-flex items-center gap-1.5 rounded-[6px] border px-2.5 py-2 text-xs font-medium transition-colors ${
+                className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-[6px] border px-2.5 py-2 text-xs font-medium transition-colors sm:flex-none ${
                   showOptions
                     ? 'border-[#111111] bg-[#F7F6F3] text-[#111111]'
                     : 'border-[#EAEAEA] bg-white text-[#787774] hover:text-[#111111]'
@@ -205,7 +205,7 @@ export function GeneratorPanel({ savedAccounts, onSaveAccount }: GeneratorPanelP
               <button
                 type="button"
                 onClick={handleClear}
-                className="inline-flex items-center gap-1 rounded-[6px] px-2 py-1.5 text-xs font-medium text-[#787774] transition-colors hover:bg-[#F7F6F3] hover:text-[#111111]"
+                className="inline-flex items-center justify-center gap-1 rounded-[6px] px-2 py-1.5 text-xs font-medium text-[#787774] transition-colors hover:bg-[#F7F6F3] hover:text-[#111111]"
               >
                 <Eraser weight="bold" className="h-3.5 w-3.5" />
                 {t.generator.clear}
@@ -214,7 +214,7 @@ export function GeneratorPanel({ savedAccounts, onSaveAccount }: GeneratorPanelP
           </div>
 
           {showOptions && (
-            <div className="mt-4 grid grid-cols-3 gap-3 border-t border-[#EAEAEA] pt-4">
+            <div className="mt-4 grid grid-cols-1 gap-3 border-t border-[#EAEAEA] pt-4 sm:grid-cols-3">
               <label className="block">
                 <span className="text-[11px] font-medium uppercase tracking-[0.05em] text-[#787774]">
                   {t.generator.digits}
@@ -224,7 +224,7 @@ export function GeneratorPanel({ savedAccounts, onSaveAccount }: GeneratorPanelP
                   onChange={(e) =>
                     setSettings((s) => ({ ...s, digits: Number(e.target.value) as 6 | 7 | 8 }))
                   }
-                  className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-2.5 py-1.5 font-mono text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+                  className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-2.5 py-2 font-mono text-[15px] text-[#111111] focus:border-[#111111] focus:outline-none sm:py-1.5 sm:text-xs"
                 >
                   <option value={6}>{t.generator.digitsOption(6)}</option>
                   <option value={7}>{t.generator.digitsOption(7)}</option>
@@ -241,7 +241,7 @@ export function GeneratorPanel({ savedAccounts, onSaveAccount }: GeneratorPanelP
                   onChange={(e) =>
                     setSettings((s) => ({ ...s, period: Number(e.target.value) }))
                   }
-                  className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-2.5 py-1.5 font-mono text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+                  className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-2.5 py-2 font-mono text-[15px] text-[#111111] focus:border-[#111111] focus:outline-none sm:py-1.5 sm:text-xs"
                 >
                   <option value={30}>{t.generator.periodOption(30)}</option>
                   <option value={60}>{t.generator.periodOption(60)}</option>
@@ -258,7 +258,7 @@ export function GeneratorPanel({ savedAccounts, onSaveAccount }: GeneratorPanelP
                   onChange={(e) =>
                     setSettings((s) => ({ ...s, algorithm: e.target.value as TotpAlgorithm }))
                   }
-                  className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-2.5 py-1.5 font-mono text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+                  className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-2.5 py-2 font-mono text-[15px] text-[#111111] focus:border-[#111111] focus:outline-none sm:py-1.5 sm:text-xs"
                 >
                   <option value="SHA1">SHA-1</option>
                   <option value="SHA256">SHA-256</option>

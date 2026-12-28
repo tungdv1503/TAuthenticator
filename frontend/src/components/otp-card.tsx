@@ -79,12 +79,12 @@ export function OtpCard({
 
   return (
     <div
-      className="animate-enter group rounded-[10px] border border-[#EAEAEA] bg-white px-5 py-4 transition-[box-shadow,border-color] duration-200 hover:border-[#DCDCDC] hover:shadow-[0_2px_8px_rgba(0,0,0,0.04)]"
+      className="animate-enter group rounded-[10px] border border-[#EAEAEA] bg-white px-4 py-3.5 transition-[box-shadow,border-color] duration-200 hover:border-[#DCDCDC] hover:shadow-[0_2px_8px_rgba(0,0,0,0.04)] sm:px-5 sm:py-4"
       style={{ animationDelay: `${Math.min(index * 45, 280)}ms` }}
     >
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex items-center justify-between gap-3 sm:gap-4">
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <h3 className="truncate text-sm font-medium text-[#111111]">{title}</h3>
             {subtitle && (
               <span className="rounded-full bg-[#F7F6F3] px-2 py-0.5 text-[11px] font-medium text-[#787774]">
@@ -96,11 +96,11 @@ export function OtpCard({
             </span>
           </div>
 
-          <div className="mt-2.5 flex items-center gap-3">
+          <div className="mt-2.5 flex flex-wrap items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={handleCopy}
-              className="otp-tabular flex items-center gap-2.5 rounded-[6px] py-0.5 text-left font-mono text-[28px] font-semibold leading-none tracking-[0.04em] text-[#111111] transition-opacity hover:opacity-75 active:scale-[0.99]"
+              className="otp-tabular flex items-center gap-2 rounded-[6px] py-0.5 text-left font-mono text-[24px] font-semibold leading-none tracking-[0.04em] text-[#111111] transition-opacity hover:opacity-75 active:scale-[0.99] sm:text-[28px]"
               title={t.otpCard.clickToCopy}
             >
               <span>{formatOtpDisplay(item.token)}</span>
@@ -130,7 +130,7 @@ export function OtpCard({
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
           <CountdownRing remaining={remaining} period={item.period} />
 
           {onSave && (
@@ -138,7 +138,7 @@ export function OtpCard({
               type="button"
               onClick={onSave}
               disabled={isSaved}
-              className={`rounded-[6px] border p-2 transition-colors ${
+              className={`inline-flex h-9 w-9 items-center justify-center rounded-[6px] border transition-colors ${
                 isSaved
                   ? 'border-[#D9E6D7] bg-[#EDF3EC] text-[#346538]'
                   : 'border-[#EAEAEA] bg-white text-[#787774] hover:border-[#D4D4D4] hover:text-[#111111]'
@@ -153,7 +153,7 @@ export function OtpCard({
             <button
               type="button"
               onClick={onDelete}
-              className="rounded-[6px] border border-[#EAEAEA] bg-white p-2 text-[#787774] transition-colors hover:border-[#F3D5D7] hover:bg-[#FDEBEC] hover:text-[#9F2F2D]"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-[6px] border border-[#EAEAEA] bg-white text-[#787774] transition-colors hover:border-[#F3D5D7] hover:bg-[#FDEBEC] hover:text-[#9F2F2D]"
               title={t.otpCard.deleteTooltip}
             >
               <Trash weight="bold" className="h-4 w-4" />

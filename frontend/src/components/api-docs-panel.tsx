@@ -1,0 +1,382 @@
+import { useMemo, useState } from 'react';
+import { Check, Copy, Play } from '@phosphor-icons/react';
+import { getAuthHeaders } from '../lib/api';
+
+interface ApiDocsPanelProps {
+  apiToken: string;
+}
+
+type EndpointId = 'tok' | 'totp-get' | 'generate' | 'batch' | 'verify' | 'parse';
+
+interface EndpointSpec {
+  id: EndpointId;
+  method: 'GET' | 'POST';
+  path: string;
+  summary: string;
+}
+
+const ENDPOINTS: EndpointSpec[] = [
+  {
+    id: 'tok',
+    method: 'GET',
+    path: '/tok/:secret',
+    summary: '2fa.live drop-in compatible endpoint returning current token & remaining seconds.',
+  },
+  {
+    id: 'totp-get',
+    method: 'GET',
+    path: '/api/totp/:secret',
+    summary: 'RESTful GET endpoint with optional ?digits, ?period, and ?algorithm query params.',
+  },
+  {
+    id: 'generate',
+    method: 'POST',
+    path: '/api/totp/generate',
+    summary: 'Generate OTP from a secret or otpauth:// URI in JSON body (keeps secret out of URL).',
+  },
+  {
+    id: 'batch',
+    method: 'POST',
+    path: '/api/totp/batch',
+    summary: 'Generate up to 100 OTP codes in one call with per-item error isolation.',
+  },
+  {
+    id: 'verify',
+    method: 'POST',
+    path: '/api/totp/verify',
+    summary: 'Timing-safe verification of a candidate token with configurable drift window.',
+  },
+  {
+    id: 'parse',
+    method: 'POST',
+    path: '/api/totp/parse',
+    summary: 'Validate and inspect an otpauth:// URI or labeled secret without returning raw secret.',
+  },
+];
+
+export function ApiDocsPanel({ apiToken }: ApiDocsPanelProps) {
+  const [selected, setSelected] = useState<EndpointId>('generate');
+  const [authHeaderMode, setAuthHeaderMode] = useState<'bearer' | 'x-api-key'>('bearer');
+  const [secret, setSecret] = useState('JBSWY3DPEHPK3PXP');
+  const [verifyCode, setVerifyCode] = useState('123456');
+  const [responseMeta, setResponseMeta] = useState<{
+    status: number;
+    cacheControl: string | null;
+    body: string;
+    durationMs: number;
+  } | null>(null);
+  const [running, setRunning] = useState(false);
+  const [copiedCurl, setCopiedCurl] = useState(false);
+
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'http://127.0.0.1:3001';
+  const cleanSecret = secret.trim() || 'JBSWY3DPEHPK3PXP';
+
+  const requestConfig = useMemo(() => {
+    switch (selected) {
+      case 'tok':
+        return {
+          method: 'GET' as const,
+          urlPath: `/tok/${encodeURIComponent(cleanSecret)}`,
+          body: undefined,
+        };
+      case 'totp-get':
+        return {
+          method: 'GET' as const,
+          urlPath: `/api/totp/${encodeURIComponent(cleanSecret)}?digits=6&period=30&algorithm=SHA1`,
+          body: undefined,
+        };
+      case 'generate':
+        return {
+          method: 'POST' as const,
+          urlPath: '/api/totp/generate',
+          body: { secret: cleanSecret, digits: 6, period: 30, algorithm: 'SHA1' },
+        };
+      case 'batch':
+        return {
+          method: 'POST' as const,
+          urlPath: '/api/totp/batch',
+          body: {
+            items: [
+              `GitHub | ${cleanSecret}`,
+              { label: 'Cloudflare', secret: 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', digits: 6 },
+            ],
+          },
+        };
+      case 'verify':
+        return {
+          method: 'POST' as const,
+          urlPath: '/api/totp/verify',
+          body: { secret: cleanSecret, token: verifyCode.trim(), window: 1 },
+        };
+      case 'parse':
+        return {
+          method: 'POST' as const,
+          urlPath: '/api/totp/parse',
+          body: {
+            input: `otpauth://totp/GitHub:dev@northwind.dev?secret=${cleanSecret}&issuer=GitHub`,
+          },
+        };
+    }
+  }, [selected, cleanSecret, verifyCode]);
+
+  const curlSnippet = useMemo(() => {
+    const fullUrl = `${origin}${requestConfig.urlPath}`;
+    const tokenDisplay = apiToken.trim() || '<YOUR_API_TOKEN>';
+    const authFlag =
+      authHeaderMode === 'bearer'
+        ? `-H "Authorization: Bearer ${tokenDisplay}"`
+        : `-H "X-API-Key: ${tokenDisplay}"`;
+
+    if (requestConfig.method === 'GET') {
+      return `curl -s "${fullUrl}" \\\n  ${authFlag}`;
+    }
+    const bodyJson = JSON.stringify(requestConfig.body);
+    return `curl -s -X POST "${fullUrl}" \\\n  ${authFlag} \\\n  -H "Content-Type: application/json" \\\n  -d '${bodyJson}'`;
+  }, [origin, requestConfig, apiToken, authHeaderMode]);
+
+  const handleRun = async () => {
+    setRunning(true);
+    const start = performance.now();
+    try {
+      const headers: Record<string, string> = {};
+      if (authHeaderMode === 'x-api-key' && apiToken.trim()) {
+        headers['X-API-Key'] = apiToken.trim();
+      } else {
+        Object.assign(headers, getAuthHeaders(apiToken));
+      }
+      if (requestConfig.body) {
+        headers['Content-Type'] = 'application/json';
+      }
+
+      const res = await fetch(requestConfig.urlPath, {
+        method: requestConfig.method,
+        headers,
+        body: requestConfig.body ? JSON.stringify(requestConfig.body) : undefined,
+      });
+      const json = await res.json().catch(() => ({}));
+      const durationMs = Math.round(performance.now() - start);
+      setResponseMeta({
+        status: res.status,
+        cacheControl: res.headers.get('cache-control'),
+        body: JSON.stringify(json, null, 2),
+        durationMs,
+      });
+    } catch (err) {
+      setResponseMeta({
+        status: 0,
+        cacheControl: null,
+        body: JSON.stringify(
+          { error: err instanceof Error ? err.message : 'Network error' },
+          null,
+          2,
+        ),
+        durationMs: Math.round(performance.now() - start),
+      });
+    } finally {
+      setRunning(false);
+    }
+  };
+
+  const handleCopyCurl = async () => {
+    try {
+      await navigator.clipboard.writeText(curlSnippet);
+      setCopiedCurl(true);
+      window.setTimeout(() => setCopiedCurl(false), 1400);
+    } catch {
+      // ignore
+    }
+  };
+
+  return (
+    <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      {/* Endpoint selector */}
+      <div className="space-y-2 lg:col-span-5">
+        <div className="mb-3">
+          <h2 className="text-sm font-semibold text-[#111111]">Stateless REST Endpoints</h2>
+          <p className="mt-0.5 text-xs text-[#787774]">
+            Select an endpoint to inspect its request format and test against the live backend.
+          </p>
+        </div>
+
+        {ENDPOINTS.map((ep) => {
+          const isActive = selected === ep.id;
+          return (
+            <button
+              key={ep.id}
+              type="button"
+              onClick={() => {
+                setSelected(ep.id);
+                setResponseMeta(null);
+              }}
+              className={`block w-full rounded-[10px] border p-4 text-left transition-colors ${
+                isActive
+                  ? 'border-[#111111] bg-white'
+                  : 'border-[#EAEAEA] bg-white/70 hover:border-[#DCDCDC] hover:bg-white'
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                <span
+                  className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] ${
+                    ep.method === 'GET'
+                      ? 'bg-[#E1F3FE] text-[#1F6C9F]'
+                      : 'bg-[#EDF3EC] text-[#346538]'
+                  }`}
+                >
+                  {ep.method}
+                </span>
+                <code className="font-mono text-xs font-medium text-[#111111]">{ep.path}</code>
+              </div>
+              <p className="mt-2 text-xs leading-relaxed text-[#787774]">{ep.summary}</p>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Interactive Playground in minimalist Faux-OS Window Chrome */}
+      <div className="lg:col-span-7">
+        <div className="overflow-hidden rounded-[10px] border border-[#EAEAEA] bg-white">
+          <div className="flex items-center justify-between border-b border-[#EAEAEA] bg-[#FBFBFA] px-4 py-3">
+            <div className="flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full bg-[#E0DFDC]" />
+              <span className="h-2.5 w-2.5 rounded-full bg-[#E0DFDC]" />
+              <span className="h-2.5 w-2.5 rounded-full bg-[#E0DFDC]" />
+              <span className="ml-2 font-mono text-[11px] text-[#787774]">
+                {requestConfig.method} {requestConfig.urlPath}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={handleRun}
+              disabled={running}
+              className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#111111] px-3 py-1.5 text-xs font-medium text-white transition-transform hover:bg-[#2F3437] active:scale-[0.98] disabled:opacity-50"
+            >
+              <Play weight="fill" className="h-3 w-3" />
+              {running ? 'Running...' : 'Run Request'}
+            </button>
+          </div>
+
+          <div className="space-y-5 p-6">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="block">
+                <span className="text-[11px] font-medium uppercase tracking-[0.05em] text-[#787774]">
+                  Test Secret
+                </span>
+                <input
+                  type="text"
+                  value={secret}
+                  onChange={(e) => setSecret(e.target.value)}
+                  className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-3 py-2 font-mono text-xs text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
+                />
+              </label>
+
+              <label className="block">
+                <span className="text-[11px] font-medium uppercase tracking-[0.05em] text-[#787774]">
+                  Auth Header Style
+                </span>
+                <select
+                  value={authHeaderMode}
+                  onChange={(e) =>
+                    setAuthHeaderMode(e.target.value as 'bearer' | 'x-api-key')
+                  }
+                  className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-3 py-2 font-mono text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+                >
+                  <option value="bearer">Authorization: Bearer</option>
+                  <option value="x-api-key">X-API-Key</option>
+                </select>
+              </label>
+
+              {selected === 'verify' && (
+                <label className="block sm:col-span-2">
+                  <span className="text-[11px] font-medium uppercase tracking-[0.05em] text-[#787774]">
+                    Candidate Token
+                  </span>
+                  <input
+                    type="text"
+                    value={verifyCode}
+                    onChange={(e) => setVerifyCode(e.target.value)}
+                    className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-3 py-2 font-mono text-xs text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
+                  />
+                </label>
+              )}
+            </div>
+
+            <div>
+              <div className="mb-1.5 flex items-center justify-between">
+                <span className="text-[11px] font-medium uppercase tracking-[0.05em] text-[#787774]">
+                  cURL Command
+                </span>
+                <button
+                  type="button"
+                  onClick={handleCopyCurl}
+                  className="inline-flex items-center gap-1 rounded-[4px] px-2 py-0.5 text-[11px] font-medium text-[#787774] hover:bg-[#F7F6F3] hover:text-[#111111]"
+                >
+                  {copiedCurl ? (
+                    <>
+                      <Check weight="bold" className="h-3 w-3 text-[#346538]" />
+                      Copied
+                    </>
+                  ) : (
+                    <>
+                      <Copy weight="bold" className="h-3 w-3" />
+                      Copy
+                    </>
+                  )}
+                </button>
+              </div>
+              <pre className="overflow-x-auto rounded-[8px] border border-[#EAEAEA] bg-[#F7F6F3] p-3.5 font-mono text-xs leading-relaxed text-[#111111]">
+                <code>{curlSnippet}</code>
+              </pre>
+            </div>
+
+            {requestConfig.body && (
+              <div>
+                <span className="text-[11px] font-medium uppercase tracking-[0.05em] text-[#787774]">
+                  JSON Payload
+                </span>
+                <pre className="mt-1.5 overflow-x-auto rounded-[8px] border border-[#EAEAEA] bg-[#FBFBFA] p-3.5 font-mono text-xs leading-relaxed text-[#111111]">
+                  <code>{JSON.stringify(requestConfig.body, null, 2)}</code>
+                </pre>
+              </div>
+            )}
+
+            <div>
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-medium uppercase tracking-[0.05em] text-[#787774]">
+                  Live Response
+                </span>
+                {responseMeta && (
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-medium ${
+                        responseMeta.status >= 200 && responseMeta.status < 300
+                          ? 'bg-[#EDF3EC] text-[#346538]'
+                          : 'bg-[#FDEBEC] text-[#9F2F2D]'
+                      }`}
+                    >
+                      HTTP {responseMeta.status}
+                    </span>
+                    <span className="font-mono text-[11px] text-[#787774]">
+                      {responseMeta.durationMs}ms
+                    </span>
+                  </div>
+                )}
+              </div>
+              <pre className="min-h-[130px] overflow-x-auto rounded-[8px] border border-[#EAEAEA] bg-[#FBFBFA] p-3.5 font-mono text-xs leading-relaxed text-[#111111]">
+                <code>
+                  {responseMeta
+                    ? responseMeta.body
+                    : '// Click "Run Request" to execute against the live API'}
+                </code>
+              </pre>
+              {responseMeta?.cacheControl && (
+                <p className="mt-2 font-mono text-[11px] text-[#787774]">
+                  Cache-Control: {responseMeta.cacheControl}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

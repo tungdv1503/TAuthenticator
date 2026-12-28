@@ -1,0 +1,331 @@
+import { useMemo, useState } from 'react';
+import {
+  ArrowsClockwise,
+  Check,
+  Copy,
+  Eraser,
+  Eye,
+  EyeSlash,
+  SlidersHorizontal,
+  Sparkle,
+} from '@phosphor-icons/react';
+import { useLiveTotpBatch } from '../hooks/use-live-totp-batch';
+import type { SavedAccount, TotpAlgorithm, TotpSettings } from '../types/totp';
+import { OtpCard } from './otp-card';
+
+const SAMPLE_INPUT = [
+  'GitHub Personal | JBSWY3DPEHPK3PXP',
+  'otpauth://totp/Cloudflare:ops@northwind.dev?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&issuer=Cloudflare',
+].join('\n');
+
+interface GeneratorPanelProps {
+  savedAccounts: SavedAccount[];
+  onSaveAccount: (label: string, rawInput: string) => void;
+  authRevision: number;
+}
+
+export function GeneratorPanel({
+  savedAccounts,
+  onSaveAccount,
+  authRevision,
+}: GeneratorPanelProps) {
+  const [rawText, setRawText] = useState('');
+  const [maskInput, setMaskInput] = useState(false);
+  const [showOptions, setShowOptions] = useState(false);
+  const [copiedAll, setCopiedAll] = useState(false);
+  const [settings, setSettings] = useState<TotpSettings>({
+    digits: 6,
+    period: 30,
+    algorithm: 'SHA1',
+  });
+
+  const lines = useMemo(
+    () =>
+      rawText
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0),
+    [rawText],
+  );
+
+  const entries = useMemo(() => lines.map((input) => ({ input })), [lines]);
+
+  // Only pass explicit overrides if user changed them from defaults, so otpauth:// URIs keep their own params
+  const apiOverrides = useMemo(() => {
+    const overrides: Partial<TotpSettings> = {};
+    if (settings.digits !== 6) overrides.digits = settings.digits;
+    if (settings.period !== 30) overrides.period = settings.period;
+    if (settings.algorithm !== 'SHA1') overrides.algorithm = settings.algorithm;
+    return overrides;
+  }, [settings]);
+
+  const { results, loading, error, nowMs, refresh } = useLiveTotpBatch(
+    entries,
+    apiOverrides,
+    authRevision,
+  );
+
+  const savedInputSet = useMemo(
+    () => new Set(savedAccounts.map((acc) => acc.input.trim())),
+    [savedAccounts],
+  );
+
+  const validResults = results.filter((r) => r.ok);
+
+  const handleCopyAll = async () => {
+    if (validResults.length === 0) return;
+    const text = validResults
+      .map((item) => (item.label ? `${item.label} | ${item.token}` : item.token))
+      .join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedAll(true);
+      window.setTimeout(() => setCopiedAll(false), 1500);
+    } catch {
+      // Clipboard denied
+    }
+  };
+
+  return (
+    <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      {/* Left column: Secret Input */}
+      <div className="lg:col-span-5">
+        <div className="rounded-[10px] border border-[#EAEAEA] bg-white p-6">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-semibold text-[#111111]">2FA Secret Keys</h2>
+              <p className="mt-0.5 text-xs text-[#787774]">
+                One per line: Base32 key, <code className="font-mono">Label | Secret</code>, or{' '}
+                <code className="font-mono">otpauth://</code>
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setMaskInput((v) => !v)}
+              className="rounded-[6px] border border-[#EAEAEA] p-1.5 text-[#787774] transition-colors hover:bg-[#F7F6F3] hover:text-[#111111]"
+              title={maskInput ? 'Reveal secrets' : 'Mask secrets on screen'}
+            >
+              {maskInput ? <Eye weight="bold" className="h-4 w-4" /> : <EyeSlash weight="bold" className="h-4 w-4" />}
+            </button>
+          </div>
+
+          <textarea
+            value={rawText}
+            onChange={(e) => setRawText(e.target.value)}
+            rows={7}
+            spellCheck={false}
+            autoComplete="off"
+            placeholder={'JBSWY3DPEHPK3PXP\nGitHub | GEZDGNBVGY3TQOJQ\notpauth://totp/...'}
+            className={`mt-4 w-full resize-y rounded-[8px] border border-[#EAEAEA] bg-[#FBFBFA] p-3.5 font-mono text-xs leading-relaxed text-[#111111] placeholder:text-[#A8A6A1] focus:border-[#111111] focus:bg-white focus:outline-none ${
+              maskInput ? 'blur-[4px] focus:blur-none' : ''
+            }`}
+          />
+
+          <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setRawText(SAMPLE_INPUT)}
+                className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#111111] px-3 py-1.5 text-xs font-medium text-white transition-transform hover:bg-[#2F3437] active:scale-[0.98]"
+              >
+                <Sparkle weight="bold" className="h-3.5 w-3.5" />
+                Load Demo
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowOptions((v) => !v)}
+                className={`inline-flex items-center gap-1.5 rounded-[6px] border px-3 py-1.5 text-xs font-medium transition-colors ${
+                  showOptions
+                    ? 'border-[#111111] bg-[#F7F6F3] text-[#111111]'
+                    : 'border-[#EAEAEA] bg-white text-[#787774] hover:text-[#111111]'
+                }`}
+              >
+                <SlidersHorizontal weight="bold" className="h-3.5 w-3.5" />
+                Options
+              </button>
+            </div>
+
+            {rawText.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setRawText('')}
+                className="inline-flex items-center gap-1 rounded-[6px] px-2.5 py-1.5 text-xs font-medium text-[#787774] transition-colors hover:bg-[#F7F6F3] hover:text-[#111111]"
+              >
+                <Eraser weight="bold" className="h-3.5 w-3.5" />
+                Clear
+              </button>
+            )}
+          </div>
+
+          {showOptions && (
+            <div className="mt-4 grid grid-cols-3 gap-3 border-t border-[#EAEAEA] pt-4">
+              <label className="block">
+                <span className="text-[11px] font-medium uppercase tracking-[0.05em] text-[#787774]">
+                  Digits
+                </span>
+                <select
+                  value={settings.digits}
+                  onChange={(e) =>
+                    setSettings((s) => ({ ...s, digits: Number(e.target.value) as 6 | 7 | 8 }))
+                  }
+                  className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-2.5 py-1.5 font-mono text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+                >
+                  <option value={6}>6 digits</option>
+                  <option value={7}>7 digits</option>
+                  <option value={8}>8 digits</option>
+                </select>
+              </label>
+
+              <label className="block">
+                <span className="text-[11px] font-medium uppercase tracking-[0.05em] text-[#787774]">
+                  Period
+                </span>
+                <select
+                  value={settings.period}
+                  onChange={(e) =>
+                    setSettings((s) => ({ ...s, period: Number(e.target.value) }))
+                  }
+                  className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-2.5 py-1.5 font-mono text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+                >
+                  <option value={30}>30 sec</option>
+                  <option value={60}>60 sec</option>
+                  <option value={15}>15 sec</option>
+                </select>
+              </label>
+
+              <label className="block">
+                <span className="text-[11px] font-medium uppercase tracking-[0.05em] text-[#787774]">
+                  Hash
+                </span>
+                <select
+                  value={settings.algorithm}
+                  onChange={(e) =>
+                    setSettings((s) => ({ ...s, algorithm: e.target.value as TotpAlgorithm }))
+                  }
+                  className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-2.5 py-1.5 font-mono text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+                >
+                  <option value="SHA1">SHA-1</option>
+                  <option value="SHA256">SHA-256</option>
+                  <option value="SHA512">SHA-512</option>
+                </select>
+              </label>
+            </div>
+          )}
+
+          <p className="mt-4 border-t border-[#EAEAEA] pt-3.5 text-[11px] leading-relaxed text-[#787774]">
+            Calculated live by the stateless REST API with{' '}
+            <code className="rounded bg-[#F7F6F3] px-1 py-0.5 font-mono text-[#111111]">
+              Cache-Control: no-store
+            </code>
+            . Secrets are never logged or stored in any database.
+          </p>
+        </div>
+      </div>
+
+      {/* Right column: Live Generated Codes */}
+      <div className="lg:col-span-7">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <h2 className="text-sm font-semibold text-[#111111]">Live Authentication Codes</h2>
+            {lines.length > 0 && (
+              <span className="rounded-full bg-[#E1F3FE] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#1F6C9F]">
+                {validResults.length}/{lines.length}
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            {validResults.length > 0 && (
+              <>
+                <button
+                  type="button"
+                  onClick={refresh}
+                  disabled={loading}
+                  className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#EAEAEA] bg-white px-2.5 py-1.5 text-xs font-medium text-[#787774] transition-colors hover:text-[#111111]"
+                  title="Force refresh from server"
+                >
+                  <ArrowsClockwise
+                    weight="bold"
+                    className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`}
+                  />
+                  Sync
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopyAll}
+                  className={`inline-flex items-center gap-1.5 rounded-[6px] border px-3 py-1.5 text-xs font-medium transition-colors ${
+                    copiedAll
+                      ? 'border-[#D9E6D7] bg-[#EDF3EC] text-[#346538]'
+                      : 'border-[#EAEAEA] bg-white text-[#111111] hover:bg-[#F7F6F3]'
+                  }`}
+                >
+                  {copiedAll ? (
+                    <>
+                      <Check weight="bold" className="h-3.5 w-3.5" />
+                      Copied All
+                    </>
+                  ) : (
+                    <>
+                      <Copy weight="bold" className="h-3.5 w-3.5" />
+                      Copy All
+                    </>
+                  )}
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+
+        {error && (
+          <div className="mb-4 rounded-[10px] border border-[#F3D5D7] bg-[#FDEBEC] px-4 py-3 text-xs text-[#9F2F2D]">
+            {error}
+          </div>
+        )}
+
+        {lines.length === 0 ? (
+          <div className="flex min-h-[280px] flex-col items-center justify-center rounded-[10px] border border-dashed border-[#DCDCDC] bg-white/70 px-6 py-12 text-center">
+            <p className="font-serif text-2xl text-[#111111]">Paste a 2FA secret to begin</p>
+            <p className="mt-2 max-w-sm text-xs leading-relaxed text-[#787774]">
+              Supports standard Base32 keys, bulk multi-line lists, and full{' '}
+              <code className="font-mono text-[#111111]">otpauth://totp/</code> URIs. Codes refresh
+              automatically every 30 seconds.
+            </p>
+            <button
+              type="button"
+              onClick={() => setRawText(SAMPLE_INPUT)}
+              className="mt-5 rounded-[6px] border border-[#EAEAEA] bg-white px-3.5 py-2 text-xs font-medium text-[#111111] transition-colors hover:bg-[#F7F6F3]"
+            >
+              Try with sample secrets
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {results.map((item, idx) => {
+              const rawLine = lines[item.index] ?? '';
+              const defaultLabel = item.ok
+                ? item.label || item.issuer || `Account #${idx + 1}`
+                : `Line ${idx + 1}`;
+              const alreadySaved = savedInputSet.has(rawLine);
+
+              return (
+                <OtpCard
+                  key={`${item.index}-${rawLine.slice(0, 16)}`}
+                  item={item}
+                  nowMs={nowMs}
+                  index={idx}
+                  fallbackTitle={`Secret #${idx + 1}`}
+                  isSaved={alreadySaved}
+                  onSave={
+                    item.ok
+                      ? () => onSaveAccount(defaultLabel, rawLine)
+                      : undefined
+                  }
+                />
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

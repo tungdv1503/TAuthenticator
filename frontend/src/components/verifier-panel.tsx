@@ -1,0 +1,197 @@
+import { useState } from 'react';
+import { CheckCircle, ShieldCheck, XCircle } from '@phosphor-icons/react';
+import { verifyTotpCode } from '../lib/api';
+import type { TotpAlgorithm, VerifyResponse } from '../types/totp';
+
+export function VerifierPanel() {
+  const [input, setInput] = useState('JBSWY3DPEHPK3PXP');
+  const [token, setToken] = useState('');
+  const [windowSteps, setWindowSteps] = useState(1);
+  const [digits, setDigits] = useState(6);
+  const [period, setPeriod] = useState(30);
+  const [algorithm, setAlgorithm] = useState<TotpAlgorithm>('SHA1');
+  const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState<VerifyResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+    setResult(null);
+
+    try {
+      const response = await verifyTotpCode({
+        input,
+        token,
+        window: windowSteps,
+        digits,
+        period,
+        algorithm,
+      });
+      setResult(response);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Verification request failed.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <section className="mx-auto max-w-2xl">
+      <div className="rounded-[10px] border border-[#EAEAEA] bg-white p-6 sm:p-8">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold text-[#111111]">Verify TOTP Code</h2>
+            <p className="mt-1 text-xs text-[#787774]">
+              Checks a user-supplied code against a Base32 secret using timing-safe comparison via{' '}
+              <code className="font-mono text-[#111111]">POST /api/totp/verify</code>.
+            </p>
+          </div>
+          <span className="rounded-full bg-[#E1F3FE] px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.06em] text-[#1F6C9F]">
+            RFC 6238
+          </span>
+        </div>
+
+        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+          <div>
+            <label className="block text-[11px] font-medium uppercase tracking-[0.05em] text-[#787774]">
+              Secret Key or otpauth:// URI
+            </label>
+            <input
+              type="text"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              required
+              placeholder="JBSWY3DPEHPK3PXP"
+              className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-3.5 py-2.5 font-mono text-xs text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="block text-[11px] font-medium uppercase tracking-[0.05em] text-[#787774]">
+                OTP Code to Check
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={token}
+                onChange={(e) => setToken(e.target.value)}
+                required
+                placeholder="123456"
+                className="otp-tabular mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-3.5 py-2.5 font-mono text-sm tracking-[0.12em] text-[#111111] focus:border-[#111111] focus:bg-white focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-medium uppercase tracking-[0.05em] text-[#787774]">
+                Clock Drift Window
+              </label>
+              <select
+                value={windowSteps}
+                onChange={(e) => setWindowSteps(Number(e.target.value))}
+                className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-3 py-2.5 font-mono text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+              >
+                <option value={0}>Exact step only (±0)</option>
+                <option value={1}>±1 step (recommended)</option>
+                <option value={2}>±2 steps</option>
+                <option value={3}>±3 steps</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-3">
+            <label className="block">
+              <span className="text-[11px] font-medium uppercase tracking-[0.05em] text-[#787774]">
+                Digits
+              </span>
+              <select
+                value={digits}
+                onChange={(e) => setDigits(Number(e.target.value))}
+                className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-2.5 py-2 font-mono text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+              >
+                <option value={6}>6</option>
+                <option value={7}>7</option>
+                <option value={8}>8</option>
+              </select>
+            </label>
+
+            <label className="block">
+              <span className="text-[11px] font-medium uppercase tracking-[0.05em] text-[#787774]">
+                Period
+              </span>
+              <select
+                value={period}
+                onChange={(e) => setPeriod(Number(e.target.value))}
+                className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-2.5 py-2 font-mono text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+              >
+                <option value={30}>30s</option>
+                <option value={60}>60s</option>
+                <option value={15}>15s</option>
+              </select>
+            </label>
+
+            <label className="block">
+              <span className="text-[11px] font-medium uppercase tracking-[0.05em] text-[#787774]">
+                Hash
+              </span>
+              <select
+                value={algorithm}
+                onChange={(e) => setAlgorithm(e.target.value as TotpAlgorithm)}
+                className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-2.5 py-2 font-mono text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+              >
+                <option value="SHA1">SHA-1</option>
+                <option value="SHA256">SHA-256</option>
+                <option value="SHA512">SHA-512</option>
+              </select>
+            </label>
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="inline-flex items-center gap-2 rounded-[6px] bg-[#111111] px-4 py-2.5 text-xs font-medium text-white transition-transform hover:bg-[#2F3437] active:scale-[0.98] disabled:opacity-50"
+          >
+            <ShieldCheck weight="bold" className="h-4 w-4" />
+            {loading ? 'Verifying...' : 'Verify Code'}
+          </button>
+        </form>
+
+        {error && (
+          <div className="mt-5 rounded-[8px] border border-[#F3D5D7] bg-[#FDEBEC] px-4 py-3 text-xs text-[#9F2F2D]">
+            {error}
+          </div>
+        )}
+
+        {result && (
+          <div
+            className={`mt-5 flex items-center gap-3 rounded-[8px] border px-4 py-3.5 ${
+              result.valid
+                ? 'border-[#D3E5D1] bg-[#EDF3EC] text-[#346538]'
+                : 'border-[#F3D5D7] bg-[#FDEBEC] text-[#9F2F2D]'
+            }`}
+          >
+            {result.valid ? (
+              <CheckCircle weight="fill" className="h-5 w-5 shrink-0" />
+            ) : (
+              <XCircle weight="fill" className="h-5 w-5 shrink-0" />
+            )}
+            <div className="text-xs">
+              <p className="font-semibold">
+                {result.valid ? 'Valid authentication code' : 'Invalid authentication code'}
+              </p>
+              <p className="mt-0.5 opacity-85">
+                {result.valid
+                  ? result.delta === 0
+                    ? 'Matched current time window (delta 0).'
+                    : `Matched adjacent time window (delta ${result.delta && result.delta > 0 ? `+${result.delta}` : result.delta}).`
+                  : 'Code does not match any step within the selected drift window.'}
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

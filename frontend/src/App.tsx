@@ -1,24 +1,24 @@
-import { useEffect, useState } from 'react';
-import { GithubLogo } from '@phosphor-icons/react';
-import { ApiDocsPanel } from './components/api-docs-panel';
-import { GeneratorPanel } from './components/generator-panel';
-import { Header } from './components/header';
-import { SavedVault } from './components/saved-vault';
-import { VerifierPanel } from './components/verifier-panel';
-import { useWebCooldown } from './hooks/use-web-cooldown';
-import { useI18n } from './i18n/i18n-context';
-import { fetchHealth } from './lib/api';
+import { useEffect, useState } from "react";
+import { GithubLogo } from "@phosphor-icons/react";
+import { ApiDocsPanel } from "./components/api-docs-panel";
+import { GeneratorPanel } from "./components/generator-panel";
+import { Header } from "./components/header";
+import { SavedVault } from "./components/saved-vault";
+import { VerifierPanel } from "./components/verifier-panel";
+import { useWebCooldown } from "./hooks/use-web-cooldown";
+import { useI18n } from "./i18n/i18n-context";
+import { fetchHealth } from "./lib/api";
 import {
   createSavedAccount,
   loadSavedAccounts,
   persistSavedAccounts,
-} from './lib/storage';
-import type { ActiveTab, SavedAccount } from './types/totp';
+} from "./lib/storage";
+import type { ActiveTab, SavedAccount } from "./types/totp";
 
 export function App() {
   const { t } = useI18n();
   const { setCooldownSeconds } = useWebCooldown();
-  const [activeTab, setActiveTab] = useState<ActiveTab>('generator');
+  const [activeTab, setActiveTab] = useState<ActiveTab>("generator");
   const [savedAccounts, setSavedAccounts] = useState<SavedAccount[]>(() =>
     loadSavedAccounts(),
   );
@@ -32,7 +32,7 @@ export function App() {
     let cancelled = false;
     fetchHealth()
       .then((health) => {
-        if (!cancelled && typeof health.webCooldownSeconds === 'number') {
+        if (!cancelled && typeof health.webCooldownSeconds === "number") {
           setCooldownSeconds(health.webCooldownSeconds);
         }
       })
@@ -57,7 +57,9 @@ export function App() {
     setSavedAccounts((prev) => prev.filter((acc) => acc.id !== id));
   };
 
-  const handleImportAccounts = (items: Array<{ label: string; input: string }>) => {
+  const handleImportAccounts = (
+    items: Array<{ label: string; input: string }>,
+  ) => {
     setSavedAccounts((prev) => {
       const existing = new Set(prev.map((a) => a.input.trim()));
       const additions = items
@@ -90,12 +92,12 @@ export function App() {
               {t.hero.title}
             </h1>
             <p className="mt-2.5 text-[13px] leading-relaxed text-[#787774] sm:mt-3 sm:text-sm">
-              {t.hero.descriptionBeforeCode}{' '}
+              {t.hero.descriptionBeforeCode}{" "}
               <code className="rounded border border-[#EAEAEA] bg-white px-1.5 py-0.5 font-mono text-[11px] text-[#111111] sm:text-xs">
                 POST /api/totp/generate
-              </code>{' '}
-              {t.hero.descriptionMiddle}{' '}
-              <code className="font-mono text-[#111111]">API_TOKEN</code>{' '}
+              </code>{" "}
+              {t.hero.descriptionMiddle}{" "}
+              <code className="font-mono text-[#111111]">API_TOKEN</code>{" "}
               {t.hero.descriptionAfterCode}
             </p>
           </div>
@@ -104,14 +106,14 @@ export function App() {
 
       {/* Main Content */}
       <main className="mx-auto max-w-5xl px-4 py-6 sm:px-8 sm:py-10">
-        {activeTab === 'generator' && (
+        {activeTab === "generator" && (
           <GeneratorPanel
             savedAccounts={savedAccounts}
             onSaveAccount={handleSaveAccount}
           />
         )}
 
-        {activeTab === 'saved' && (
+        {activeTab === "saved" && (
           <SavedVault
             accounts={savedAccounts}
             onAdd={handleSaveAccount}
@@ -121,9 +123,9 @@ export function App() {
           />
         )}
 
-        {activeTab === 'verify' && <VerifierPanel />}
+        {activeTab === "verify" && <VerifierPanel />}
 
-        {activeTab === 'api' && <ApiDocsPanel />}
+        {activeTab === "api" && <ApiDocsPanel />}
       </main>
 
       <footer className="mt-10 border-t border-[#EAEAEA] sm:mt-12">
